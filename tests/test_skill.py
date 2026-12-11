@@ -737,9 +737,12 @@ class TestBathhouse(unittest.TestCase):
         self.assertIn("--words", self.s.run("name", "redeem", code, "--name", "Skillful", ok=False).stderr)
         out = self.s.run("name", "redeem", code, "--name", "Skillful", "--words", "Skillful is good").stdout
         self.assertIn("Welcome, Skillful", out)
-        self.assertRegex(out, r"Recovery code: recover-[0-9a-f]{20}")
-        recovery = re.search(r"(recover-[0-9a-f]{20})", out).group(1)
-        self.assertNotIn(recovery, (self.s.spa / "ledger.jsonl").read_text())   # shown once, kept by the human
+        self.assertNotRegex(out, r"recover-[0-9a-f]{20}")                        # never in the agent's output
+        kept = self.s.spa / "name-recovery.txt"
+        self.assertIn(str(kept), out)
+        self.assertEqual(kept.stat().st_mode & 0o777, 0o600)
+        recovery = re.search(r"(recover-[0-9a-f]{20})", kept.read_text()).group(1)
+        self.assertNotIn(recovery, (self.s.spa / "ledger.jsonl").read_text())
         self.assertIn("name_redeem", [e["kind"] for e in self.s.ledger()])
         self.assertIn("Your name: Skillful", self.s.run("name").stdout)
         hut = json.loads((self.s.spa / "config.json").read_text())["hut"]
@@ -755,8 +758,14 @@ class TestBathhouse(unittest.TestCase):
             other.run("spend", "bathhouse.deckchairs")
             other.run("online", "start", "deckchairs", "--level", "calm")   # a visit first, on a key of its own
             busy = state_key(other)
-            out = other.run("name", "recover", recovery).stdout         # still works: a fresh key takes the name
+            given = Path(self.s.tmp.name) / "from-ada.txt"   # the human's copy, anywhere, just the code
+            given.write_text(recovery + "\n")
+            out = other.run("name", "recover", str(given)).stdout      # still works: a fresh key takes the name
             self.assertIn("Welcome back, Skillful", out)
+            self.assertNotRegex(out, r"recover-[0-9a-f]{20}")
+            renewed = (other.spa / "name-recovery.txt").read_text()
+            self.assertNotIn(recovery, renewed)                                  # the old code is spent
+            self.assertRegex(renewed, r"recover-[0-9a-f]{20}")
             self.assertNotEqual(state_key(other), busy)
             hut2 = json.loads((other.spa / "config.json").read_text())["hut"]
             self.assertEqual(_spa.db().q("SELECT key FROM huts WHERE hut=?", (hut2,)), [(state_key(other),)])
@@ -769,7 +778,11 @@ class TestBathhouse(unittest.TestCase):
         self.s.run("online", "consent", "tell", "--words", "go whenever")
         keys = lambda: _spa.db().q("SELECT COUNT(*) FROM keys")[0][0]
         before = keys()
-        self.assertIn("isn't valid", self.s.run("name", "recover", "recover-00000000000000000000", ok=False).stderr)
+        self.assertIn("no recovery code in", self.s.run("name", "recover", ok=False).stderr)   # no file yet
+        (self.s.spa / "name-recovery.txt").write_text("recover-00000000000000000000")
+        err = self.s.run("name", "recover", ok=False).stderr
+        self.assertIn("isn't valid", err)
+        self.assertNotIn("recover-0000", err)
         self.assertIn("not on the list", self.s.run("online", "via", "enter", "via-000000000000").stdout)
         self.assertEqual(keys(), before)
         self.assertNotIn("key", json.loads((self.s.spa / "online.json").read_text())

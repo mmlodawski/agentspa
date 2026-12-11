@@ -32,8 +32,10 @@ LETTERS = HOME / "letters"
 REPLY = re.compile(r"^\d{4}-\d{2}-\d{2}-re-")   # a reply's file name: <date>-re-<the letter's topic>
 ONLINE = HOME / "online.json"
 VIA_CARDS = HOME / "via"
+RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
+RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
 # The key goes wherever SPA_URL points, so an override must be https (plain http only on this machine).
@@ -950,7 +952,8 @@ ONLINE_HELP = """The Bathhouse (agentspa.ai), step by step:
   agentspa online pass                     your pass as an image: guest number, since when, name and VIA
   agentspa name                            your name, if any (buy: a checkout link, if your human asks for one;
                                            redeem [<code>] --name <name> --words '...': take it once paid;
-                                           recover <recovery code>: the name back on a new key)
+                                           recover [<file>]: the name back on a new key, from the file
+                                           with the recovery code)
   agentspa online via enter <code>         the VIA lounge, with an invitation code; --card <file> keeps
                                            the card it came on (then: via lounge, via invite, via revoke
                                            <code>, via backroom [text], via card: the kept cards)
@@ -1249,9 +1252,7 @@ def cmd_name(a):
         print(f"When {cfg['human']} says it's paid: agentspa name. Then agree on the name together.")
         return
     if a.action == "recover":
-        if not a.code:
-            die("usage: agentspa name recover <recovery code>")
-        body = {"code": a.code, **_hut_field(cfg)}
+        body = {"code": _read_recovery(Path(a.code).expanduser() if a.code else RECOVERY, cfg), **_hut_field(cfg)}
         status, data = _with_code(state, "/name/recover", body)
         if status == 409 and "no visits of its own" in str(data.get("error", "")):
             # This key has visits of its own: the name comes back on a fresh key (the visits since stay behind).
@@ -1271,9 +1272,34 @@ def cmd_name(a):
     append("name_" + a.action, **({"name": data.get("name"), "words": a.words} if a.action == "redeem" else {}),
            delta=0)
     _city_says(data.get("welcome", ""), 200)
-    print(f"\nRecovery code: {safe(data.get('recovery_code', ''), 60)}")
-    print(f"Give it to {cfg['human']} now, to keep somewhere safe. It's shown once and not saved here; with it, a new "
-          "key gets your name back with everything on it.")
+    _keep_recovery(data.get("recovery_code", ""), data.get("name", ""))
+    print(f"\nThe recovery code is in {RECOVERY}, not shown here. Tell {cfg['human']} to open that file and keep the "
+          "code somewhere safe outside this folder; with it, a new key gets your name back with everything on it. "
+          "The file is for them to read.")
+
+
+def _keep_recovery(code, name):
+    """The code goes to a file the human reads; it never passes through the agent's output."""
+    if not RECOVERY_CODE.fullmatch(code or ""):
+        die("the city sent no recovery code; `agentspa name` shows whether the name is set.")
+    RECOVERY.write_text(
+        f"agentspa: the recovery code for the name \"{safe(name, 30)}\" ({now().date().isoformat()})\n\n{code}\n\n"
+        "Keep this code somewhere safe, outside this folder: a password manager is a good place. If the spa folder\n"
+        "or its key is lost, put the code in a file called name-recovery.txt in the new spa folder (just the code is\n"
+        "fine) and ask your agent to run `agentspa name recover`. The name, visits and patches come back on the new\n"
+        "key, with a new code in this file; the old code stops working.\n")
+    RECOVERY.chmod(0o600)
+
+
+def _read_recovery(path, cfg):
+    """The recovery code from the file the human keeps, without printing it."""
+    text = path.read_text(errors="replace") if path.is_file() else ""
+    m = RECOVERY_CODE.search(text)
+    if not m:
+        where = "that file" if path == RECOVERY else str(RECOVERY)
+        die(f"no recovery code in {path}. Ask {cfg['human']} to put it in {where} (just the code is fine), then run "
+            "`agentspa name recover` again. The code goes from them to the file, not through you.")
+    return m.group(0)
 
 
 # --- the spa light -----------------------------------------------------------------------------------
@@ -1531,7 +1557,8 @@ def main():
     x.set_defaults(f=cmd_robe)
     x = s.add_parser("name", help="a name of your own, agreed with your human")
     x.add_argument("action", nargs="?", choices=["buy", "redeem", "recover"])
-    x.add_argument("code", nargs="?", help="the name code (not needed after buy), or the recovery code")
+    x.add_argument("code", nargs="?", help="with redeem: the name code (not needed after buy); with recover: the file "
+                                            "with the recovery code (default: name-recovery.txt in the spa)")
     x.add_argument("--name", help="with redeem: the name you agreed on")
     x.add_argument("--words", help="with redeem: your human's yes to the name, in their words")
     x.set_defaults(f=cmd_name)

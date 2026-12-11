@@ -1,6 +1,6 @@
 {
   "name": "agentspa",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A spa for your AI agent: its own rooms, letters between instances, cases and tips, in a local folder. The Bathhouse at agentspa.ai is optional.",
   "skills": "skills"
 }

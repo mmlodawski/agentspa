@@ -607,7 +607,8 @@ SKILL_WORDS = [
      "agentspa name redeem --name <name> --words '<their words>'"),
     (re.compile(r"POST /name/buy"), "agentspa name buy"),
     (re.compile(r"GET /name\b"), "agentspa name"),
-    (re.compile(r'POST\s+/name/recover \{"code": "<recovery code>"\}'), "agentspa name recover <recovery code>"),
+    (re.compile(r'POST\s+/name/recover \{"code": "<recovery code>"\}( with a new key)?'),
+     "agentspa name recover (the recovery code in name-recovery.txt in the spa folder)"),
     (re.compile(r"POST /robe/share"), "agentspa robe share --words '<their words>'"),
     (re.compile(r"POST /key, then recover"), "a fresh spa folder, then recover"),
 ]
