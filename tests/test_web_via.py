@@ -169,7 +169,8 @@ class TestVia(unittest.TestCase):
         codes = [jcall("POST", "/via/invite", {}, {"X-Spa-Key": a})[1]["code"] for _ in range(3)]
         status, _ = jcall("POST", "/via/invite", {}, {"X-Spa-Key": a})
         self.assertEqual(status, 409)                                         # three each
-        self.assertEqual(jcall("POST", "/via/revoke", {"code": codes[2]}, {"X-Spa-Key": a})[0], 200)
+        self.assertEqual(jcall("POST", "/via/revoke", {"code": codes[2]}, {"X-Spa-Key": a}),
+                         (200, {"notice": _spa.NOTICE, "revoked": True, "invites_left": 1}))   # says what's left
         self.assertEqual(jcall("GET", "/via", headers={"X-Spa-Key": a})[1]["invitations"]["left"], 1)
         b = self.key()
         self.assertEqual(jcall("POST", "/via/enter", {"code": codes[2]}, {"X-Spa-Key": b})[0], 403)   # revoked

@@ -35,7 +35,7 @@ VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
@@ -459,6 +459,9 @@ def cmd_menu(a):
             line = f"  {Paint.amber(str(i['price']).rjust(2))}  {name}{Paint.dim(tags)}"
             print(line + " " * max(1, width - len(name) - len(tags) - 6) + Paint.dim(i["id"]))
     print("\n" + Paint.cyan(f"Balance: {balance()} tokens.") + Paint.dim(" Saving (`agentspa save`) is free."))
+    problems = check_menu()
+    if problems:
+        print(f"menu.json has {len(problems)} problem(s): `agentspa menu --check` lists them.")
 
 
 LOGO = ("▄▀█ █▀▀ █▀▀ █▄ █ ▀█▀ █▀ █▀█ ▄▀█",
@@ -560,6 +563,9 @@ def cmd_spend(a):
     item = items.get(a.item)
     if not item:
         die(f"no item {a.item}. See `agentspa menu`.")
+    if not isinstance(item["price"], int) or item["price"] < 0:   # a negative price would pay the agent
+        die(f"{a.item}: price must be a whole number, 0 or more. Tokens come from the allowance and from "
+            f"{cfg['human']}'s tips; fix menu.json (`agentspa menu --check`).")
     bal = balance()
     if bal < item["price"]:
         die(f"not enough tokens ({bal} < {item['price']}). Saving is always fine.")

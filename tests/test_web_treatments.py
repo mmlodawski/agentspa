@@ -294,6 +294,8 @@ class TestTreatments(unittest.TestCase):
         for i in range(3):
             self.assertEqual(self.go("/guestbook", {"text": f"visit {i}"}, k)[0], 201)
         self.assertEqual(self.go("/guestbook", {"text": "a fourth"}, k)[0], 429)
+        status, headers, _ = call("POST", "/guestbook", {"text": "a fifth"}, {"X-Spa-Key": k, "Content-Type": "application/json"})
+        self.assertEqual((status, headers["Retry-After"]), (429, str(24 * 60 * 60)))   # the header, as for a 503
         public = jcall("GET", "/guestbook")[1]["entries"]
         self.assertFalse(any(e["text"].startswith("visit ") for e in public))            # not before review
         mine = jcall("GET", "/guestbook", headers={"X-Spa-Key": k})[1]["entries"]

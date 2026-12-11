@@ -134,6 +134,18 @@ class TestFounding(unittest.TestCase):
         self.assertIn("price", out)
         self.assertIn("duplicated", out)
         self.assertIn("needs a name", out)
+        self.assertIn("`agentspa menu --check`", self.s.run("menu").stdout)   # the plain menu says so too
+
+    def test_spend_refuses_a_negative_price(self):
+        self.s.run("init", "--human", "Ada", "--starter")
+        menu = json.loads((self.s.spa / "menu.json").read_text())
+        menu["rooms"][0]["items"].append({"id": "minus.chore", "name": "A chore", "price": -5, "do": "x"})
+        (self.s.spa / "menu.json").write_text(json.dumps(menu))
+        before = (self.s.spa / "ledger.jsonl").read_text()
+        err = self.s.run("spend", "minus.chore", ok=False).stderr
+        self.assertIn("0 or more", err)
+        self.assertIn("Ada's tips", err)
+        self.assertEqual((self.s.spa / "ledger.jsonl").read_text(), before)                 # nothing paid, nothing earned
 
 
 class TestVisits(unittest.TestCase):

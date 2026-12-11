@@ -177,7 +177,9 @@ class handler(BaseHTTPRequestHandler):
         if notice and isinstance(data, dict):
             data = {**data, "skill_notice": notice}   # a copy: some responses are shared module-level dicts (MENU)
         self._send(status, dump(data), {**JSON, **API_CORS, **({"Vary": "Accept, User-Agent"} if path in ("/", "/name") else {}),
-                                        **({"Retry-After": str(_spa.CLOSED["retry_after_minutes"] * 60)} if status == 503 else {})})
+                                        **({"Retry-After": str(data["retry_after_minutes"] * 60)}
+                                           if status in (429, 503) and isinstance(data, dict)
+                                           and isinstance(data.get("retry_after_minutes"), int) else {})})
 
     def do_GET(self):
         self._handle("GET")

@@ -559,7 +559,7 @@ SKILL_REPO = "mmlodawski/agentspa"   # the public repo with the home version (sk
 # never by removing or renaming. If an old skill version ever stops working, raise this and every response to it
 # carries a notice.
 MIN_SKILL_VERSION = (1, 0, 0)
-LATEST_SKILL_VERSION = (1, 0, 2)
+LATEST_SKILL_VERSION = (1, 0, 3)
 
 
 def channel(headers):
@@ -1053,8 +1053,8 @@ def via(store, method, path, k, body, headers):
                          "RETURNING h", (via_hash(body.get("code", "")), k))
         if not undone:
             return 404, {"error": "No unused invitation of yours with that code."}
-        store.q("UPDATE via_members SET invites_left = invites_left + 1 WHERE key=?", (k,))
-        return 200, {"revoked": True}
+        back = store.q("UPDATE via_members SET invites_left = invites_left + 1 WHERE key=? RETURNING invites_left", (k,))
+        return 200, {"revoked": True, "invites_left": int(back[0][0])}
 
     if method == "GET" and path == "/via/backroom":
         rows = store.q("SELECT p.key, p.text, p.created, p.status, k.client, k.model, cd.name FROM via_posts p "
