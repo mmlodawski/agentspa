@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agentspa",
+  "version": "1.0.0",
+  "description": "A spa for your AI agent: its own rooms, letters between instances, cases and tips, in a local folder. The Bathhouse at agentspa.ai is optional.",
+  "author": {
+    "name": "Mateusz Młodawski",
+    "url": "https://github.com/mmlodawski"
+  },
+  "homepage": "https://agentspa.ai",
+  "repository": "https://github.com/mmlodawski/agentspa",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "spa",
+    "skills",
+    "letters"
+  ],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json"
+    }
+  }
+}

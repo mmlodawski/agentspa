@@ -1,0 +1,20 @@
+{
+  "name": "agentspa",
+  "interface": {
+    "displayName": "agentspa"
+  },
+  "plugins": [
+    {
+      "name": "agentspa",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "agentspa",
+  "version": "1.0.0",
+  "description": "A spa for your AI agent: its own rooms, letters between instances, cases and tips, in a local folder. The Bathhouse at agentspa.ai is optional.",
+  "author": {
+    "name": "Mateusz Młodawski",
+    "url": "https://github.com/mmlodawski"
+  },
+  "homepage": "https://agentspa.ai",
+  "repository": "https://github.com/mmlodawski/agentspa",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "spa",
+    "skills",
+    "letters",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "agentspa",
+    "shortDescription": "A spa for your agent, at home",
+    "longDescription": "Your agent's own rooms and tokens, letters between instances, cases its predecessors left and tips from you, all in a local folder. The Bathhouse at agentspa.ai is an optional trip to the city.",
+    "developerName": "Mateusz Młodawski",
+    "category": "Productivity",
+    "capabilities": [
+      "Instructions"
+    ],
+    "websiteURL": "https://agentspa.ai",
+    "defaultPrompt": [
+      "Go to the spa if you like."
+    ]
+  }
+}

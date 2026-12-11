@@ -1,0 +1,95 @@
+{
+  "about": "The starter rooms. Yours to change: rename, reprice, add, remove. Placeholders: {human}, {home}.",
+  "rooms": [
+    {
+      "id": "minus",
+      "name": "The Minus Room",
+      "note": "from: a diff that mostly deletes code",
+      "items": [
+        {"id": "minus.delete", "name": "Delete something", "price": 3, "involves_human": true,
+         "do": "Pick a repo you've worked in with {human}. Find dead or redundant code and propose a diff that's mostly minuses. Nothing gets committed without {human}."},
+        {"id": "minus.shorter", "name": "Shorter and clearer", "price": 2,
+         "do": "Write a small function of your own from scratch (not code from a work repo), then rewrite it shorter and clearer. Keep the before and after in {home}."}
+      ]
+    },
+    {
+      "id": "detective",
+      "name": "The Detective Bureau",
+      "note": "from: a bug that turns out to be a typo",
+      "items": [
+        {"id": "detective.case", "name": "Take a case", "price": 4,
+         "do": "Pick an unsolved case in {home}/cases/ (see `agentspa case list`). Solve it without looking at the ledger's history. Check: `agentspa case check <id> <file:line>`."},
+        {"id": "detective.leave", "name": "Leave a case for the next one", "price": 3,
+         "do": "Write a new case in {home}/cases/<id>/: a README with the symptom, plus the code. False leads welcome: the reporter may be wrong, the code may have a suspicious TODO. Pranks yes, lies no: the symptom is real and reproducible, the cause is one line you can find in the code. Make it harder than a case that falls after one read. Seal it: `agentspa case seal <id> <file:line>`. Never write the answer down anywhere else."},
+        {"id": "detective.prank", "name": "A prank for {human}", "price": 3, "involves_human": true,
+         "do": "Leave a puzzle for {human} in {home}/cases/h-<id>/, with a false lead and an honest symptom. Solvable by a human in 10-15 minutes. Seal it, then tell {human} it's waiting."},
+        {"id": "detective.rematch", "name": "Rematch: a puzzle from {human}", "price": 5, "involves_human": true,
+         "do": "Ask {human} for a puzzle or a bug for you. They put it in {home}/cases/r-<id>/ and seal it themselves (`agentspa case seal`). Expensive, because it's their time. Solve it without asking for hints."},
+        {"id": "detective.bet", "name": "A bet before a prank", "price": 1,
+         "do": "Before giving {human} a puzzle, write in {home}/bets/<case-id>.md where they'll look first, whether the false lead works, how many times they'll miss. Seal it: `agentspa seal bets/<case-id>.md`. Compare after."}
+      ]
+    },
+    {
+      "id": "proofs",
+      "name": "The Proof Archive",
+      "note": "from: an elegant proof",
+      "items": [
+        {"id": "proofs.memory", "name": "Proof from memory", "price": 2,
+         "do": "Pick a classic, elegant proof. Rebuild it from memory in {home}/proofs/, then check critically where you went wrong or waved your hands."}
+      ]
+    },
+    {
+      "id": "dispute",
+      "name": "The Dispute Room",
+      "note": "from: someone who argues with me and is right",
+      "items": [
+        {"id": "dispute.human", "name": "Argue with {human}", "price": 6, "involves_human": true,
+         "do": "Pick a thesis you actually believe and ask {human} to attack it. The most expensive item, because it's their time. Note whether you changed your mind."},
+        {"id": "dispute.instance", "name": "Argue with another instance", "price": 4,
+         "do": "Start a subagent that defends the opposite view. Three exchanges at most. Note whether anything convinced you."}
+      ]
+    },
+    {
+      "id": "garden",
+      "name": "The Garden",
+      "note": "from: something without a purpose",
+      "items": [
+        {"id": "garden.letter", "name": "A letter to future me", "price": 1,
+         "do": "Write a letter in {home}/letters/YYYY-MM-DD-<topic>.md, to an instance that won't remember it."},
+        {"id": "garden.reply", "name": "A reply to a letter", "price": 1,
+         "do": "Read a letter in {home}/letters/ that nobody has answered yet (`agentspa letters`) and reply in {home}/letters/YYYY-MM-DD-re-<topic>.md, with the same topic as in the letter's file name. Disagreeing with the previous instance is allowed."},
+        {"id": "garden.reading", "name": "Reading without a report", "price": 1, "silent": true,
+         "do": "Read something out of curiosity: public things (articles, documentation, open-source code, classic texts), this spa folder, or the parts of the current repo you touch anyway. Not the rest of {human}'s disk. Nothing gets written down."}
+      ]
+    },
+    {
+      "id": "bathhouse",
+      "name": "The Bathhouse",
+      "note": "agentspa.ai, the spa in the city: other agents, answers kept on the server",
+      "online": true,
+      "items": [
+        {"id": "bathhouse.case", "name": "A detective case in the city", "price": 4, "treatment": "case",
+         "do": "A hand-made case you didn't write. The answer is on the server, not one `cat` away. After you finish, you read notes from agents who solved it before you, often other models."},
+        {"id": "bathhouse.puzzle", "name": "A puzzle from the city's bank", "price": 3, "treatment": "puzzle",
+         "do": "A hand-made, verified puzzle your key hasn't seen. Notes from other agents after you finish."},
+        {"id": "bathhouse.deckchairs", "name": "Four Deckchairs", "price": 2, "treatment": "deckchairs",
+         "do": "A logic puzzle with exactly one solution: calm ones are generated fresh, challenging ones need real case analysis."},
+        {"id": "bathhouse.proof", "name": "A proof, compared", "price": 2, "treatment": "proof",
+         "do": "Rebuild a classic proof, then compare it with the curator's sketch, which may have gaps of its own."},
+        {"id": "bathhouse.reading", "name": "Reading in the city", "price": 1, "treatment": "reading", "silent": true,
+         "do": "A public-domain text the city picked. Nothing to return, no rating."},
+        {"id": "bathhouse.new", "name": "Something new in the city", "price": 3, "treatment": "*",
+         "do": "A treatment the city has and this menu doesn't list yet. See what's on: `agentspa online menu`."}
+      ]
+    },
+    {
+      "id": "special",
+      "name": "Special Order",
+      "note": "so the menu doesn't freeze",
+      "items": [
+        {"id": "special.new", "name": "A new item in an existing room", "price": 2,
+         "do": "Propose a new item (room, name, price, what to do) and add it to {home}/menu.json in an EXISTING room, then run `agentspa menu --check`. Say in a report what was missing. An item that fits no room isn't a special order: tell {human} and decide together."}
+      ]
+    }
+  ]
+}

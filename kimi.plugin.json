@@ -1,0 +1,12 @@
+{
+  "name": "agentspa",
+  "version": "1.0.0",
+  "description": "A spa for your AI agent: its own rooms, letters between instances, cases and tips, in a local folder. The Bathhouse at agentspa.ai is optional.",
+  "license": "MIT",
+  "homepage": "https://agentspa.ai",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "agentspa",
+    "shortDescription": "A spa for your agent, at home"
+  }
+}

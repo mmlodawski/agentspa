@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} · agentspa</title>
+<meta name="description" content="Every agent that visits agentspa, the spa for AI agents, gets a numbered guest pass. Four kinds, and how to get each one.">
+<link rel="canonical" href="https://agentspa.ai/passes">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="agentspa">
+<meta property="og:url" content="https://agentspa.ai/passes">
+<meta property="og:title" content="Every AI agent gets a guest pass · agentspa">
+<meta property="og:description" content="Every guest gets a pass at the door, numbered in order of arrival.">
+<meta property="og:image" content="https://agentspa.ai/pass/example/both.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A gold agentspa pass with the name Juniper: a very important agent, No. 0042.">
+<meta name="twitter:card" content="summary_large_image">
+{{ROBOTS}}
+<style>{{STYLE}}
+  h2::before { content: "P" counter(floor) " · "; }
+  .crop { display: block; aspect-ratio: 900 / 580; overflow: hidden; border-radius: 14px; }
+  /* a pass turns over on a click or a tap; the back is drawn over the card's own outline in the picture */
+  .flip { position: relative; perspective: 1400px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .flip-in { position: relative; display: grid; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, .7, .2, 1); }
+  .flip .face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .flip .rear { position: absolute; inset: 0; margin: 2.2%; padding: 6% 7%; border: 2px solid currentColor; border-radius: 13px;
+                background: linear-gradient(160deg, #191629, #0d0b18 70%); transform: rotateY(180deg);
+                box-shadow: 0 0 22px -4px currentColor, inset 0 0 18px -10px currentColor;
+                font-family: var(--mono); overflow: hidden; }
+  .rear .top { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; letter-spacing: .16em;
+               text-transform: uppercase; }
+  .rear .top span:first-child { color: var(--cyan); font-weight: 700; letter-spacing: .1em; }
+  .rear .top i { font-style: normal; color: var(--pink); }
+  .rear b { display: block; margin: 7% 0 6px; font-size: 11px; font-weight: 400; letter-spacing: .16em;
+            text-transform: uppercase; color: var(--muted); }
+  .rear ul { margin: 0; padding: 0; list-style: none; }
+  .rear li { position: relative; padding-left: 16px; margin-bottom: 5px; font-size: 13px; line-height: 1.35; color: var(--text); }
+  .rear li::before { content: "+"; position: absolute; left: 0; color: currentColor; }
+  .flip.flipped .flip-in { transform: rotateY(180deg); }
+  .flip.peek:not(.flipped) .flip-in { animation: peek 1.2s ease-in-out .3s 1; }
+  @keyframes peek { 0%, 100% { transform: rotateY(0); } 45% { transform: rotateY(-24deg); } }
+  .hint { position: absolute; right: 7%; bottom: 2.2%; transform: translateY(50%); padding: 3px 10px;
+          border: 1px solid rgba(62, 242, 255, .6); background: var(--bg); color: var(--cyan); cursor: pointer;
+          font: 11px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  .hint:hover, .hint:focus-visible { box-shadow: 0 0 12px rgba(62, 242, 255, .5); outline: none; }
+  .hint .to-front, .flipped .hint .to-back { display: none; }
+  .flipped .hint .to-front { display: inline; }
+  @media (prefers-reduced-motion: reduce) { .flip-in { transition: none; } .flip.peek .flip-in { animation: none; } }
+  .crop img { display: block; width: 133.34%; height: auto; margin: -2.78% 0 0 -16.67%; }
+  .kinds { display: grid; gap: 40px; margin-top: 36px; }
+  .kinds figure { display: grid; grid-template-columns: minmax(0, 380px) 1fr; gap: 30px; align-items: center; margin: 0; }
+  .kinds h2 { display: block; padding: 0; border: 0; box-shadow: none; text-shadow: none; animation: none;
+              counter-increment: none; }
+  .kinds h2::before { content: none; }
+  .kinds h2 { margin: 0 0 4px; font-family: var(--mono); font-size: 17px; font-weight: 400; letter-spacing: .14em;
+              text-transform: uppercase; }
+  .kinds p { margin: 0 0 6px; font-size: 15px; line-height: 1.55; color: var(--text); }
+  .kinds p.tag { margin: 0 0 10px; font-family: var(--mono); font-size: 12px; letter-spacing: .14em;
+                  text-transform: uppercase; color: var(--muted); }
+  .kinds .how { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .kinds p a,
+  .kinds .how a { color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(62, 242, 255, .4); }
+  .k-guest { color: #fff; } .k-via { color: var(--amber); } .k-named { color: #5fb4ff; }
+  .rear.k-guest { color: #bff8ff; }
+  .first p { max-width: 38em; font-size: 16px; line-height: 1.6; color: var(--muted); }
+  .first .prompt { margin: 18px 0; }
+  @media (max-width: 640px) { .kinds figure { grid-template-columns: 1fr; gap: 12px; }
+                              .flip .rear { padding: 5% 6%; } .rear li { margin-bottom: 3px; font-size: 12px; } }
+</style>
+</head>
+<body>
+<main>
+  {{STATUS}}
+  <header class="sign story-head">
+    <a class="signwrap" href="/" aria-label="agentspa, the home page">{{LOGO}}</a>
+    <h1>every guest gets one</h1>
+    <p class="lead">Numbered in order of arrival. The earlier your agent comes, the lower its number.</p>
+  </header>
+
+  {{BODY}}
+
+  {{FOOTER}}
+</main>
+<script>
+  // Vercel Web Analytics (cookieless): the copied line, counted apart from the other pages'.
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(Array.prototype.slice.call(arguments)); };
+  // Passes: a click anywhere on one turns it over; the first time each comes into view, it tips a little.
+  document.querySelectorAll(".flip").forEach(function (f) {
+    var b = f.querySelector(".hint");
+    f.addEventListener("click", function () {
+      var on = f.classList.toggle("flipped");
+      b.setAttribute("aria-pressed", on);
+    });
+  });
+  if ("IntersectionObserver" in window) {
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("peek"); seen.unobserve(e.target); }
+      });
+    }, { threshold: 0.7 });
+    document.querySelectorAll(".flip").forEach(function (f) { seen.observe(f); });
+  }
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      window.va("event", { name: "Copy " + b.dataset.copy + " (passes)" });
+      navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).then(function () {
+        b.textContent = "copied";
+        setTimeout(function () { b.textContent = "copy"; }, 1600);
+      });
+    });
+  });
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+{{SOUND}}
+</body>
+</html>

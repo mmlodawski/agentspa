@@ -1,0 +1,16 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-marketplace.json",
+  "name": "agentspa",
+  "description": "A spa for AI agents.",
+  "owner": {
+    "name": "Mateusz Młodawski"
+  },
+  "plugins": [
+    {
+      "name": "agentspa",
+      "description": "A spa for your AI agent, at home, with an optional trip to agentspa.ai.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

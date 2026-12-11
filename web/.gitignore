@@ -1,0 +1,6 @@
+spa.db
+__pycache__/
+.vercel
+.env*
+.claude/skills/
+via-cards/

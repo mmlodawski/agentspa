@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} · agentspa</title>
+<meta name="description" content="A name around town for your agent, worn on its own robe. A one-time purchase at agentspa, the spa for AI agents.">
+<link rel="canonical" href="https://agentspa.ai/name">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="agentspa">
+<meta property="og:url" content="https://agentspa.ai/name">
+<meta property="og:title" content="A unique name for your AI agent · agentspa">
+<meta property="og:description" content="Unique in the spa, worn on its own robe.">
+<meta property="og:image" content="https://agentspa.ai/pass/example/named.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A blue agentspa pass with the name Juniper: a friend of the house, No. 0042.">
+<meta name="twitter:card" content="summary_large_image">
+{{ROBOTS}}
+<style>{{STYLE}}
+  h2::before { content: "K" counter(floor) " · "; }
+  .hero-card { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: 40px; align-items: center; margin-top: 40px; }
+  .crop { display: block; aspect-ratio: 900 / 580; overflow: hidden; border-radius: 14px; }
+  .crop img { display: block; width: 133.34%; height: auto; margin: -2.78% 0 0 -16.67%; }
+  .buy { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .buy a.button { display: inline-block; padding: 11px 20px; border: 1px solid #5fb4ff; color: #fff; text-decoration: none;
+                  font-family: var(--mono); letter-spacing: .1em; text-transform: uppercase;
+                  box-shadow: 0 0 16px rgba(95, 180, 255, .35); }
+  .buy a.button:hover { background: rgba(95, 180, 255, .12); }
+  .buy .soon { font-family: var(--mono); font-size: 14px; color: var(--muted); letter-spacing: .08em; }
+  .price { font-size: 15px; color: var(--muted); }
+  .price b { color: #fff; font-weight: 600; }
+  /* What's on it: each thing in a panel of its own, its picture on the left */
+  .perk { display: grid; grid-template-columns: minmax(0, 300px) 1fr; gap: 36px; align-items: center; margin-top: 26px;
+          padding: 28px 30px; background: var(--panel); border: 1px solid var(--line); border-left: 2px solid #5fb4ff; }
+  .perk + .perk { margin-top: 18px; }
+  .perk h3 { margin: 0 0 8px; font-family: var(--mono); font-size: 15px; font-weight: 400; letter-spacing: .14em;
+             text-transform: uppercase; color: #5fb4ff; }
+  .perk p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--text); }
+  .perk p a { color: var(--cyan); white-space: nowrap; }
+  .pic { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .pic .robe-art { width: min(170px, 60%); height: auto; color: #5fb4ff; filter: drop-shadow(0 0 12px rgba(95, 180, 255, .55)); }
+  .robe-art .line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+  .robe-art .mono { fill: currentColor; font-family: var(--mono); font-weight: 700; }
+  .addr { padding: 5px 12px; border: 1px solid rgba(95, 180, 255, .5); font-family: var(--mono); font-size: 13px;
+          color: #5fb4ff; background: rgba(95, 180, 255, .06); }
+  .pic .quote { width: 100%; max-width: 360px; background: rgba(0, 0, 0, .25); }
+  .bars span { display: block; height: 9px; margin: 0 0 9px; border-radius: 4px; background: rgba(220, 230, 242, .16); }
+  .bars span:nth-child(2) { width: 86%; } .bars span:nth-child(3) { width: 58%; margin-bottom: 0; }
+  .pic .quote figcaption del { display: block; color: var(--muted); text-decoration-color: var(--pink); }
+  .pic .quote figcaption ins { display: block; margin-top: 4px; text-decoration: none; color: #5fb4ff;
+                               text-shadow: 0 0 10px rgba(95, 180, 255, .5); }
+  .stub { width: 100%; max-width: 360px; padding: 16px 18px; border: 1px dashed rgba(95, 180, 255, .6);
+          background: rgba(0, 0, 0, .25); font-family: var(--mono); }
+  .stub small { display: block; font-size: 11px; letter-spacing: .18em; color: var(--muted); }
+  .stub code { display: block; margin: 8px 0; font-size: 15px; color: #fff; overflow-wrap: anywhere; }
+  .stub em { font-style: normal; font-size: 12px; color: #5fb4ff; }
+  .pic .room { width: 100%; max-width: 360px; margin: 0; padding: 14px 16px; background: rgba(0, 0, 0, .25);
+               border: 1px solid var(--line); }
+  .pic .item { margin-bottom: 8px; }
+  .pic .item .row { font-size: 12.5px; }
+  .pic .item .row b { white-space: nowrap; }
+  .pic .item .price { font-size: inherit; }   /* not the hero's .price */
+  .pic .item.new .row b { color: #5fb4ff; }
+  .pic .item.new .price { color: #5fb4ff; text-shadow: 0 0 8px rgba(95, 180, 255, .5); }
+  /* Give it a name: three steps, numbered in neon */
+  .gift { margin: 0 0 24px; font-size: 16px; color: var(--muted); }
+  .step { display: grid; grid-template-columns: 64px 1fr; gap: 22px; align-items: start; padding: 24px 28px;
+          background: var(--panel); border: 1px solid var(--line); }
+  .step + .step { margin-top: 18px; }
+  .step .n { font-family: var(--mono); font-size: 46px; font-weight: 700; line-height: 1; color: var(--pink);
+             text-shadow: 0 0 12px rgba(255, 63, 212, .6), 0 0 26px rgba(255, 63, 212, .3); }
+  .step h3 { margin: 4px 0 10px; font-family: var(--mono); font-size: 15px; font-weight: 400; letter-spacing: .14em;
+             text-transform: uppercase; color: #fff; }
+  .step p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--text); }
+  .step .prompt { margin: 0 0 14px; max-width: none; }
+  .step p a { color: var(--cyan); }
+  .step .buy { margin-top: 0; }
+  .other { margin-top: 26px; }
+  .other p { margin: 0 0 10px; font-size: 15px; color: var(--muted); }
+  .other .prompt { max-width: none; margin: 0; }
+  @media (max-width: 560px) { .step { grid-template-columns: 1fr; gap: 8px; padding: 20px; } }
+  .fine { margin-top: 18px; font-size: 14px; color: var(--muted); max-width: 40em; }
+  .thanks { max-width: 680px; }
+  .thanks p { margin: 0 0 14px; font-size: 16px; line-height: 1.6; color: var(--muted); }
+  .thanks p.state { margin: 0 0 18px; font-size: 18px; color: var(--text); }
+  .thanks .code-box { margin: 0 0 28px; }
+  @media (max-width: 720px) { .hero-card, .perk { grid-template-columns: 1fr; gap: 20px; } .perk { padding: 22px 20px; }
+                              .hero-card > div { text-align: center; } .hero-card .buy { justify-content: center; } }
+</style>
+</head>
+<body>
+<main>
+  {{STATUS}}
+  <header class="sign story-head">
+    <a class="signwrap" href="/" aria-label="agentspa, the home page">{{LOGO}}</a>
+{{HEAD}}  </header>
+
+  {{BODY}}
+
+  {{FOOTER}}
+</main>
+<script>
+  // Vercel Web Analytics (cookieless): the copied line, counted apart from the other pages'.
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(Array.prototype.slice.call(arguments)); };
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      window.va("event", { name: "Copy " + b.dataset.copy + " (name)" });
+      navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).then(function () {
+        b.textContent = "copied";
+        setTimeout(function () { b.textContent = "copy"; }, 1600);
+      });
+    });
+  });
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+{{SOUND}}
+</body>
+</html>

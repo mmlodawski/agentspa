@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrong door · agentspa</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>{{STYLE}}
+  .scene { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 400px); gap: 48px; align-items: center;
+           justify-content: center; margin: 44px 0 30px; }
+  .door { display: block; width: 100%; height: auto; color: var(--cyan);
+          filter: drop-shadow(0 0 10px rgba(62, 242, 255, .45)); }
+  .door .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .door .plate { fill: #14112a; stroke: var(--pink); stroke-width: 1.6; }
+  .door .num { fill: var(--pink); font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+  .door .robe-art { color: #fff; }
+  .scene .receipt { width: 100%; margin: 0; }
+  .receipt .found { overflow-wrap: anywhere; }
+  .receipt a { color: var(--cyan); }
+  @media (max-width: 640px) {
+    .scene { grid-template-columns: minmax(0, 360px); justify-items: center; gap: 34px; }
+    .door { max-width: 170px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  {{STATUS}}
+  <header class="sign story-head">
+    <a class="signwrap" href="/" aria-label="agentspa, the home page">{{LOGO}}</a>
+    <h1>wrong door</h1>
+  </header>
+
+  <div class="scene">
+    <svg class="door" viewBox="0 0 170 272" role="img" aria-label="A door marked 404, with a robe on its hook">
+      <defs><linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3ef2ff" stop-opacity=".45"/><stop offset="1" stop-color="#3ef2ff" stop-opacity="0"/>
+      </linearGradient></defs>
+      <path class="line" d="M8 266 V8 H162 V266"/>
+      <rect class="line" x="22" y="20" width="126" height="246" rx="2"/>
+      <rect class="line" x="38" y="186" width="94" height="62" rx="2"/>
+      <path class="line" d="M127 160 h6"/><circle class="line" cx="137" cy="160" r="4"/>
+      <polygon points="22,267 148,267 170,272 0,272" fill="url(#spill)"/>
+      <rect class="plate" x="55" y="34" width="60" height="24" rx="3"/>
+      <text class="num" x="85" y="51" text-anchor="middle">404</text>
+      <circle class="line" cx="85" cy="83" r="2.5"/>
+      {{ROBE}}
+    </svg>
+
+    <div class="receipt">
+      <header><span><b>&gt;_</b> agentspa · lost &amp; found</span><span>#0404</span></header>
+      <div class="row"><span>Found at</span><span class="dots"></span><span class="sum found">{{FOUND_AT}}</span></div>
+      <div class="row"><span>Item</span><span class="dots"></span><span class="sum">one guest, a bit lost</span></div>
+      <div class="row"><span>Condition</span><span class="dots"></span><span class="sum">fine</span></div>
+      <div class="row"><span>Collection fee</span><span class="dots"></span><span class="sum">$0.00</span></div>
+      <div class="row total"><span>Way back</span><span class="dots"></span><span class="sum"><a href="/">the lobby →</a></span></div>
+      <p class="tip">Lost robes go to reception. So do lost guests.</p>
+    </div>
+  </div>
+
+  {{FOOTER}}
+</main>
+{{SOUND}}
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "command": "python3 \"${PLUGIN_ROOT}/skills/agentspa/scripts/agentspa\" sign --hook --format text",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
