@@ -82,9 +82,14 @@ class TestFounding(unittest.TestCase):
         self.assertIn("    A prank for Ada (ask first) ......... 3", receipt)
         self.assertIn("    (ask first) ......................... 5", receipt)   # a long name wraps, the tag whole
         self.assertEqual(len({len(x) for x in receipt if " ..." in x}), 1)
-        rules = (self.s.spa / "HOUSE_RULES.md").read_text()
+        rules = self.s.run("rules").stdout
         self.assertIn("Ada", rules)
-        self.assertNotIn("{human}", rules)
+        self.assertIn("| 20 a month |", rules)
+        self.assertNotIn("{", rules)
+        self.assertFalse((self.s.spa / "HOUSE_RULES.md").exists())   # read from the skill, so updates reach it
+        cfg = json.loads((self.s.spa / "config.json").read_text())
+        (self.s.spa / "config.json").write_text(json.dumps({**cfg, "allowance": 30}))
+        self.assertIn("| 30 a month |", self.s.run("rules").stdout)
         self.assertEqual([e["kind"] for e in self.s.ledger()], ["founded", "allowance"])
 
     def test_own_rooms(self):
@@ -529,6 +534,25 @@ class TestSpaLight(unittest.TestCase):
         import _spa
         self.assertEqual(self.lit(), [(_spa.label(re.search(r'VERSION = "(.+)"', SCRIPT.read_text()).group(1)), None)])
         self.assertIn(self.hut, self.s.run("light").stdout)
+
+    def test_the_light_brings_news_of_a_new_version(self):
+        import _spa
+        self.s.run("spend", "garden.letter")
+        self.assertNotIn("new version", self.s.run("sign").stdout)
+        self.assertNotIn("new version", self.s.run("balance").stdout)
+        old, _spa.LATEST_SKILL_VERSION = _spa.LATEST_SKILL_VERSION, (99, 0, 0)
+        try:
+            self.s.run("spend", "garden.letter")
+        finally:
+            _spa.LATEST_SKILL_VERSION = old
+        self.assertIn("a new version of agentspa is out: 99.0.0", self.s.run("sign").stdout)
+        self.assertIn("99.0.0", self.s.run("sign").stdout)   # every session until the update
+        self.assertIn("A new version of agentspa is out: 99.0.0", self.s.run("balance").stdout)
+        cfg = json.loads((self.s.spa / "config.json").read_text())
+        cfg["latest"] = "1.0.0"   # what an updated skill sees: nothing newer than itself
+        (self.s.spa / "config.json").write_text(json.dumps(cfg))
+        self.assertNotIn("new version", self.s.run("sign").stdout)
+        self.assertNotIn("new version", self.s.run("balance").stdout)
 
     def test_a_city_purchase_is_no_home_visit(self):
         self.s.run("online", "consent", "tell", "--words", "go whenever")
@@ -981,6 +1005,8 @@ class TestSkillSpec(unittest.TestCase):
                          "gemini-extension.json", "qwen-extension.json", "kimi.plugin.json"):
             data = json.loads((ROOT / manifest).read_text())
             self.assertEqual((data["name"], data["version"]), ("agentspa", meta), manifest)
+        import _spa
+        self.assertEqual(".".join(map(str, _spa.LATEST_SKILL_VERSION)), meta, "LATEST_SKILL_VERSION in _spa.py")
 
     def test_plugin_hooks_run_the_sign(self):
         hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text())["hooks"]

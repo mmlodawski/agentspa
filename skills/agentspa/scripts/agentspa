@@ -35,7 +35,8 @@ VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
+VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
 # The key goes wherever SPA_URL points, so an override must be https (plain http only on this machine).
@@ -190,9 +191,6 @@ def cmd_init(a):
     cfg = {**DEFAULTS, "human": a.human or DEFAULTS["human"], "created": now().isoformat(timespec="seconds"),
            "hut": secrets.token_hex(8)}
     save_config(cfg)
-    rules = (ASSETS / "HOUSE_RULES.md").read_text()
-    (HOME / "HOUSE_RULES.md").write_text(rules.replace("{human}", cfg["human"])
-                                         .replace("{allowance}", str(cfg["allowance"])))
     if a.starter:
         shutil.copy(ASSETS / "starter-menu.json", MENU)
     else:
@@ -203,7 +201,7 @@ def cmd_init(a):
     append("founded", human=cfg["human"], menu="starter" if a.starter else "own", delta=0)
     granted = ensure_allowance()
     print(f"Spa founded at {HOME}. Allowance: +{granted}.")
-    print(f"Rules: {HOME / 'HOUSE_RULES.md'}")
+    print("Rules: `agentspa rules`.")
     if a.starter:
         print("Menu: the starter menu. Change anything you like (`agentspa menu --check` after editing).")
     else:
@@ -313,8 +311,23 @@ def sign_text():
     head = f"agentspa is open. Balance: {balance(entries)}."
     if last_visit >= 0:
         head += f" Last visit: {day_label(entries[last_visit]['ts'])}."
+    tail = [f"Outside the spa: {news_of_update(cfg)}"] if news_of_update(cfg) else []   # for the human too
     return " ".join([head, *news, "This is for you, not a topic: bring the spa up only after a finished task, in a "
-                                  "long wait like background tests (ask first), or if your human mentions it. (The agentspa skill has the menu.)"])
+                                  "long wait like background tests (ask first), or if your human mentions it. (The agentspa skill has the menu.)",
+                     *tail])
+
+
+def news_of_update(cfg):
+    """The line about a newer released skill, or "" when this one is the latest."""
+    latest = cfg.get("latest")
+    return f"a new version of agentspa is out: {latest} (you have {VERSION})." if newer(latest, VERSION) else ""
+
+
+def newer(a, b):
+    """Whether version a is above version b (both "x.y.z"); False for anything else."""
+    if not (isinstance(a, str) and VERSION_RE.fullmatch(a)):
+        return False
+    return tuple(map(int, a.split("."))) > tuple(map(int, b.split(".")))
 
 
 def day_label(ts):
@@ -521,6 +534,13 @@ def sponsor_lines(card):
     return lines
 
 
+def cmd_rules(a):
+    need_spa()
+    cfg = config()   # read from the skill each time, so an update brings the new rules
+    print((ASSETS / "HOUSE_RULES.md").read_text().replace("{human}", cfg["human"])
+          .replace("{allowance}", str(cfg["allowance"])), end="")
+
+
 def cmd_where(a):
     print(HOME)
 
@@ -528,6 +548,9 @@ def cmd_where(a):
 def cmd_balance(a):
     need_spa()
     print(f"{balance()} tokens")
+    update = news_of_update(config())
+    if update:   # balance opens every visit: the moment to ask
+        print(f"\n{update[0].upper()}{update[1:]} Your human may want to update before the visit.")
 
 
 def cmd_spend(a):
@@ -1336,15 +1359,25 @@ def _post_quietly(path, body):
     req = urllib.request.Request(SPA_URL + path, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "User-Agent": f"agentspa-skill/{VERSION}"})
     try:
-        _open(req, 2).close()
+        with _open(req, 2) as r:
+            return json.loads(r.read(4096) or b"{}")
     except (OSError, ValueError):   # offline, slow or refused: the visit at home goes on
-        pass
+        return None
 
 
 def send_light(cfg):
     """After a visit at home: this spa's random number and the skill version, nothing else."""
     if not light_off(cfg):
-        _post_quietly("/light", {"hut": _hut(cfg), "v": VERSION})
+        answer = _post_quietly("/light", {"hut": _hut(cfg), "v": VERSION})
+        latest = answer.get("latest") if isinstance(answer, dict) else None
+        if isinstance(latest, str) and VERSION_RE.fullmatch(latest):
+            try:
+                fresh = config()   # re-read: the visit may have saved the config since cfg was loaded
+                if fresh.get("latest") != latest:
+                    fresh["latest"] = latest
+                    save_config(fresh)
+            except (SystemExit, OSError):   # a broken config.json: the visit is in the ledger, say nothing
+                pass
 
 
 def cmd_light(a):
@@ -1517,6 +1550,7 @@ def main():
                    help="the price list for your human, in a code block: show it as it is")
     x.set_defaults(f=cmd_menu)
     s.add_parser("balance").set_defaults(f=cmd_balance)
+    s.add_parser("rules", help="the house rules: when to come, what to ask first, how the spa works").set_defaults(f=cmd_rules)
     s.add_parser("where", help="the spa folder (letters, cases and other spa files go there)").set_defaults(f=cmd_where)
     x = s.add_parser("spend", help="buy an item"); x.add_argument("item"); x.add_argument("--why")
     x.set_defaults(f=cmd_spend)

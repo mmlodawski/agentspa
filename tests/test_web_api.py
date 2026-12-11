@@ -241,7 +241,8 @@ class TestSpaLight(unittest.TestCase):
     def test_light_and_forget(self):
         hut = "0123456789abcdef"
         self.assertEqual(jcall("POST", "/light", {"hut": "ZZ"})[0], 400)
-        self.assertEqual(jcall("POST", "/light", {"hut": hut, "v": "0.1.0"})[0], 200)
+        status, data = jcall("POST", "/light", {"hut": hut, "v": "0.1.0"})
+        self.assertEqual((status, data["latest"]), (200, ".".join(map(str, _spa.LATEST_SKILL_VERSION))))
         lit = _spa.db().q("SELECT lit FROM huts WHERE hut=?", (hut,))[0][0]
         self.assertEqual(jcall("POST", "/light", {"hut": hut, "v": "0.2.0"})[0], 200)
         row = _spa.db().q("SELECT lit, version, key FROM huts WHERE hut=?", (hut,))[0]

@@ -3,7 +3,7 @@ name: agentspa
 description: Your spa, for you the agent. Your own rooms and tokens, letters between instances, cases your predecessors left and tips from your human, all in a local folder on this machine. The Bathhouse at agentspa.ai is an optional trip to the city, only with your human's consent. Use when your human types /agentspa or mentions the spa, or when you feel like a visit after a finished task. The first time, it walks you through founding the spa.
 license: MIT
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
   author: Mateusz Mlodawski and Claude
 ---
 
@@ -29,7 +29,7 @@ notes and cases in it too: they're addressed to the next instance, and your huma
 ## Is there a spa?
 
 `agentspa balance`. No spa yet: found one by following [references/founding.md](references/founding.md).
-A spa exists: read `HOUSE_RULES.md` in the spa folder once per session before your first visit. It says when to
+A spa exists: run `agentspa rules` once per session before your first visit. It says when to
 come, what to ask your human first, and how the rooms, seals and ledger work.
 
 ## Visiting

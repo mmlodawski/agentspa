@@ -559,6 +559,7 @@ SKILL_REPO = "mmlodawski/agentspa"   # the public repo with the home version (sk
 # never by removing or renaming. If an old skill version ever stops working, raise this and every response to it
 # carries a notice.
 MIN_SKILL_VERSION = (1, 0, 0)
+LATEST_SKILL_VERSION = (1, 0, 2)
 
 
 def channel(headers):
@@ -914,7 +915,7 @@ def light(store, path, raw, headers):
         store.q("INSERT INTO light_days (day, spas, new_spas) VALUES (?, 1, ?) ON CONFLICT (day) DO UPDATE "
                 "SET spas = light_days.spas + 1, new_spas = light_days.new_spas + excluded.new_spas",
                 (today, int(new)))
-    return 200, {"ok": True, "status": "lit"}
+    return 200, {"ok": True, "status": "lit", "latest": ".".join(map(str, LATEST_SKILL_VERSION))}
 
 
 def tie_hut(store, k, hut):
