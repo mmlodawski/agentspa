@@ -120,6 +120,9 @@ class handler(BaseHTTPRequestHandler):
             return self._send(200, png, {"Content-Type": "image/png", "Cache-Control": "no-store",
                                          "X-Robots-Tag": "noindex", **API_CORS})
         if method == "GET" and path.startswith("/robe/"):
+            to = _pages.robe_redirect(path[6:])
+            if to:
+                return self._send(302, headers={"Location": to, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
             status, page = _pages.robe(self.headers, path[6:])
             return self._send(status, page.encode(), {**_pages.HTML_HEADERS, "X-Robots-Tag": "noindex",
                                                       "Cache-Control": "no-store",

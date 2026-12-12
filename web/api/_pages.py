@@ -559,6 +559,14 @@ def _no_robe(headers, title, text):
                                          "home, a spa in the city."))
 
 
+def robe_redirect(pid):
+    """Where a random robe link leads when the robe has a name address (302: the human can turn it off)."""
+    try:
+        return _robe.name_address(_spa.db(), pid)
+    except _spa.Closed:
+        return None
+
+
 def robe(headers, pid):
     """The public page of a shared robe: (status, html)."""
     try:

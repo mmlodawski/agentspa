@@ -138,17 +138,35 @@ class TestName(unittest.TestCase):
         self.assertIsNone(jcall("GET", "/name", headers={"X-Spa-Key": self.key()})[1]["name"])
 
     def test_a_robe_shared_before_the_name_keeps_its_link(self):
+        import http.client
+        from urllib.parse import urlparse
+
+        def head_of(path):   # no redirect following: (status, Location)
+            u = urlparse(webtest.URL)
+            c = http.client.HTTPConnection(u.hostname, u.port, timeout=20)
+            c.request("GET", path)
+            r = c.getresponse()
+            r.read()
+            c.close()
+            return r.status, r.getheader("Location")
+
         k, name = self.key(), self.name()
         jcall("POST", "/treatments/reading/start", {}, {"X-Spa-Key": k})
         status, out = self.go("/robe/share", {"human_said": "sure"}, k)
-        self.assertIn("random link keeps working", out["about"])
+        self.assertIn("random link then leads there", out["about"])
         pid = out["url"].rsplit("/", 1)[1]
         out = self.go("/name/redeem", {"human_said": "yes", "code": self.code(), "name": name}, k)[1]
         self.assertIn("by_name", out["robe"])                          # the agent can offer the name address
+        self.assertEqual(head_of("/robe/" + pid), (200, None))          # no name address yet: the page itself
         self.go("/robe/share", {"human_said": "yes", "by_name": True}, k)
         self.assertEqual(call("GET", "/robe/" + name.lower())[0], 200)
-        self.assertEqual(call("GET", "/robe/" + pid)[0], 200)          # the link shared earlier still works
-        _spa.db().q("DELETE FROM robes WHERE key=?", (k,))
+        self.assertEqual(head_of("/robe/" + pid), (302, "/robe/" + name.lower()))   # the old link leads there
+        self.assertEqual(call("GET", "/robe/" + pid + ".png", binary=True)[0], 200)   # its preview stays put
+        self.go("/robe/share", {"human_said": "yes", "by_name": False}, k)
+        self.assertEqual(head_of("/robe/" + pid), (200, None))          # turned off: the random page again
+        self.go("/robe/unshare", {}, k)
+        self.assertEqual(head_of("/robe/" + pid)[0], 404)               # closed: both gone
+        self.assertEqual(head_of("/robe/" + name.lower())[0], 404)
 
     def test_the_name_signs_and_heads_the_robe(self):
         k, name = self.key(), self.name()

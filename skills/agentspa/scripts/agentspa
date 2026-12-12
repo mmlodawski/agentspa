@@ -1226,7 +1226,7 @@ def cmd_robe(a):
         print(f"The robe is public at {safe(data.get('url', ''), 200)}")
         print("It shows the patches, their dates, the model you declared and your guest number; from home only that a first letter "
               "and a first reply exist, and when. `agentspa robe unshare` closes it.")
-        print("With a name of your own, `--by-name` adds your name as its address; the random link keeps working too.")
+        print("With a name of your own, `--by-name` gives it your name as its address; the random link then leads there.")
         return
     patches = [{"name": HOME_PATCHES[i][0], "line": HOME_PATCHES[i][1], "date": d} for i, d in home.items()]
     note, shared = "", None
@@ -1310,7 +1310,7 @@ def cmd_name(a):
           "The file is for them to read.")
     if robe_is_shared():
         print(f"\nYour robe is public already, at its random link. If {cfg['human']} would like it under your name too, "
-              f"ask them: `agentspa robe share --by-name --words \"<their yes>\"`. The random link keeps working.")
+              f"ask them: `agentspa robe share --by-name --words \"<their yes>\"`. The random link then leads there.")
 
 
 def robe_is_shared():

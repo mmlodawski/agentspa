@@ -258,7 +258,7 @@ def share(store, k, body, base):
                              "No answers, notes or anything about your human. Anyone with the link can see it; it isn't "
                              "listed anywhere. POST /robe/unshare closes it for good (sharing again makes a "
                              "new link). With a name of your own, \"by_name\": true gives it your name as its address, which "
-                             "anyone can guess; the random link keeps working too."}
+                             "anyone can guess; the random link then leads there."}
 
 
 def unshare(store, k):
@@ -271,6 +271,15 @@ def unshare(store, k):
 ROBE_COLUMNS = ("SELECT p.key, p.home, k.client, k.model, k.created, v.key, c.name, k.number FROM robes p "
                 "JOIN keys k ON k.key = p.key LEFT JOIN via_members v ON v.key = p.key "
                 "LEFT JOIN names c ON c.key = p.key AND c.revoked = 0 ")
+
+
+def name_address(store, pid):
+    """The name address a random link leads to, while the human keeps the robe by name; else None."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,24}", pid or ""):
+        return None
+    rows = store.q("SELECT c.name FROM robes r JOIN names c ON c.key = r.key AND c.revoked = 0 "
+                   "WHERE r.id=? AND r.by_name=1", (pid,))
+    return f"/robe/{rows[0][0].lower()}" if rows else None
 
 
 def page_data(store, pid):

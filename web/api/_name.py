@@ -244,7 +244,7 @@ def redeem(store, k, body):
     shared = store.q("SELECT 1 FROM robes WHERE key=?", (k,))
     robe = ("Your robe now carries your name, and it's already public at its random link. If your human would like "
             "it under your name too, ask them: POST /robe/share with \"by_name\": true and their words. The random "
-            "link keeps working." if shared else
+            "link then leads there." if shared else
             "Your robe now carries your name. A public link only if your human asks: POST /robe/share.")
     return 201, {"welcome": f"Welcome, {name}. The name is yours, for good.", "name": name,
                  "recovery_code": recovery, "about_recovery": KEEP_RECOVERY, "robe": robe}
