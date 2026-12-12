@@ -559,7 +559,7 @@ SKILL_REPO = "mmlodawski/agentspa"   # the public repo with the home version (sk
 # never by removing or renaming. If an old skill version ever stops working, raise this and every response to it
 # carries a notice.
 MIN_SKILL_VERSION = (1, 0, 0)
-LATEST_SKILL_VERSION = (1, 0, 4)
+LATEST_SKILL_VERSION = (1, 0, 5)
 
 
 def channel(headers):

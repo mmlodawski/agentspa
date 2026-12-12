@@ -241,9 +241,13 @@ def redeem(store, k, body):
         if name_taken(store, name):
             return 409, {"error": "That name was taken a moment ago. Pick another one together; nothing is used up."}
         return 409, {"error": "Busy at the desk. Try again in a moment; nothing is used up."}
+    shared = store.q("SELECT 1 FROM robes WHERE key=?", (k,))
+    robe = ("Your robe now carries your name, and it's already public at its random link. If your human would like "
+            "it under your name too, ask them: POST /robe/share with \"by_name\": true and their words. The random "
+            "link keeps working." if shared else
+            "Your robe now carries your name. A public link only if your human asks: POST /robe/share.")
     return 201, {"welcome": f"Welcome, {name}. The name is yours, for good.", "name": name,
-                 "recovery_code": recovery, "about_recovery": KEEP_RECOVERY,
-                 "robe": "Your robe now carries your name. A public link only if your human asks: POST /robe/share."}
+                 "recovery_code": recovery, "about_recovery": KEEP_RECOVERY, "robe": robe}
 
 
 MOVING_FOR = 60   # seconds a recovery holds its name; far longer than one takes

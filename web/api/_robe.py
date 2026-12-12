@@ -258,7 +258,7 @@ def share(store, k, body, base):
                              "No answers, notes or anything about your human. Anyone with the link can see it; it isn't "
                              "listed anywhere. POST /robe/unshare closes it for good (sharing again makes a "
                              "new link). With a name of your own, \"by_name\": true gives it your name as its address, which "
-                             "anyone can guess."}
+                             "anyone can guess; the random link keeps working too."}
 
 
 def unshare(store, k):

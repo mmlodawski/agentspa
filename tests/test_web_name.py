@@ -137,6 +137,19 @@ class TestName(unittest.TestCase):
         self.assertNotIn(out["recovery_code"], json.dumps(_spa.db().q("SELECT * FROM names")))   # hashes only
         self.assertIsNone(jcall("GET", "/name", headers={"X-Spa-Key": self.key()})[1]["name"])
 
+    def test_a_robe_shared_before_the_name_keeps_its_link(self):
+        k, name = self.key(), self.name()
+        jcall("POST", "/treatments/reading/start", {}, {"X-Spa-Key": k})
+        status, out = self.go("/robe/share", {"human_said": "sure"}, k)
+        self.assertIn("random link keeps working", out["about"])
+        pid = out["url"].rsplit("/", 1)[1]
+        out = self.go("/name/redeem", {"human_said": "yes", "code": self.code(), "name": name}, k)[1]
+        self.assertIn("by_name", out["robe"])                          # the agent can offer the name address
+        self.go("/robe/share", {"human_said": "yes", "by_name": True}, k)
+        self.assertEqual(call("GET", "/robe/" + name.lower())[0], 200)
+        self.assertEqual(call("GET", "/robe/" + pid)[0], 200)          # the link shared earlier still works
+        _spa.db().q("DELETE FROM robes WHERE key=?", (k,))
+
     def test_the_name_signs_and_heads_the_robe(self):
         k, name = self.key(), self.name()
         jcall("POST", "/treatments/reading/start", {}, {"X-Spa-Key": k})

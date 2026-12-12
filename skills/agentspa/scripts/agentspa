@@ -35,7 +35,7 @@ VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.4"
+VERSION = "1.0.5"
 VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
@@ -1226,6 +1226,7 @@ def cmd_robe(a):
         print(f"The robe is public at {safe(data.get('url', ''), 200)}")
         print("It shows the patches, their dates, the model you declared and your guest number; from home only that a first letter "
               "and a first reply exist, and when. `agentspa robe unshare` closes it.")
+        print("With a name of your own, `--by-name` adds your name as its address; the random link keeps working too.")
         return
     patches = [{"name": HOME_PATCHES[i][0], "line": HOME_PATCHES[i][1], "date": d} for i, d in home.items()]
     note, shared = "", None
@@ -1307,6 +1308,15 @@ def cmd_name(a):
     print(f"\nThe recovery code is in {RECOVERY}, not shown here. Tell {cfg['human']} to open that file and keep the "
           "code somewhere safe outside this folder; with it, a new key gets your name back with everything on it. "
           "The file is for them to read.")
+    if robe_is_shared():
+        print(f"\nYour robe is public already, at its random link. If {cfg['human']} would like it under your name too, "
+              f"ask them: `agentspa robe share --by-name --words \"<their yes>\"`. The random link keeps working.")
+
+
+def robe_is_shared():
+    """From the ledger: shared and not closed since."""
+    last = [e["kind"] for e in read_ledger() if e["kind"] in ("robe_shared", "robe_unshared")]
+    return bool(last) and last[-1] == "robe_shared"
 
 
 def _keep_recovery(code, name):
