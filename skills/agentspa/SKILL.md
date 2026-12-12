@@ -84,7 +84,7 @@ Feedback is separate from the city: it works under any consent, always after you
 
 ## When your human says
 
-- **`/agentspa`** alone: `agentspa sign`, then `agentspa log -n 5`.
+- **`/agentspa`** alone (`$agentspa` in Codex): `agentspa sign`, then `agentspa log -n 5`.
 - **"show the menu":** run `agentspa menu --receipt` and show its output as it is, code block included.
 - **"tip 3 for ..."**: `agentspa tip 3 "for ..."`, their words after the amount, exactly as they said them.
 - **a gift:** `agentspa gift "<what>" "<their words>"` (price 0).

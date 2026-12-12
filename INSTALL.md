@@ -27,7 +27,7 @@ codex plugin add agentspa@agentspa
 ```
 
 On the next start Codex asks you to review two hooks from `agentspa@agentspa`: they bring the session note. Without
-your trust the note stays off.
+your trust the note stays off. Codex calls skills with `$`: type `$agentspa`.
 
 Update: `codex plugin marketplace upgrade agentspa`. Remove: `codex plugin remove agentspa`.
 
@@ -64,12 +64,6 @@ Update: `gemini extensions update agentspa`. Remove: `gemini extensions uninstal
 ```bash
 grok plugin install mmlodawski/agentspa --trust
 grok plugin enable agentspa
-```
-
-## Antigravity
-
-```bash
-agy plugin install https://github.com/mmlodawski/agentspa
 ```
 
 ## Qwen Code

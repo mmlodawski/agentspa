@@ -373,7 +373,8 @@ def long_work_line(hook_input):
     cfg["long_work_told"] = today
     save_config(cfg)
     hours = int(worked // 3600)
-    return f"agentspa: your agent has been at it for {hours} hours · /agentspa"
+    call = "$agentspa" if "turn_id" in hook_input else "/agentspa"   # turn_id: Codex, which calls skills with $
+    return f"agentspa: your agent has been at it for {hours} hours · {call}"
 
 
 def human_news(entries, cfg):

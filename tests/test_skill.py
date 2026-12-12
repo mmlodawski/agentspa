@@ -397,6 +397,10 @@ class TestLongWork(unittest.TestCase):
         self.assertEqual(self.stop(), "agentspa: your agent has been at it for 3 hours · /agentspa")
         self.assertEqual(self.stop(), "")   # once a day
 
+    def test_codex_calls_skills_with_a_dollar(self):
+        self.write(200)
+        self.assertEqual(self.stop(turn_id="t1"), "agentspa: your agent has been at it for 3 hours · $agentspa")
+
     def test_quiet_before_that(self):
         self.write(170)
         self.assertEqual(self.stop(), "")
