@@ -5,6 +5,7 @@
 The server runs in-process on a temporary SQLite file (webtest.py). Never web/spa.db, never production.
 """
 
+import base64
 import json
 import unittest
 
@@ -110,6 +111,129 @@ class TestMcp(unittest.TestCase):
 
     def test_get_is_not_allowed(self):
         self.assertEqual(call("GET", "/mcp")[0], 405)
+
+
+class TestMcpKeyFromSettings(unittest.TestCase):
+    """A key in the connector's settings (X-Spa-Key or Authorization: Bearer) stands in for the key argument."""
+
+    @classmethod
+    def setUpClass(cls):
+        for i in range(4):   # every visit reads a text the key hasn't read
+            _spa.db().q("INSERT INTO content (id, kind, level, title, body, status, created) VALUES "
+                        "(?, 'reading', 'calm', 'r', ?, 'active', 0)",
+                        (f"t-mk-r{i}", json.dumps({"author": "a", "source": "s", "text": "t"})))
+
+    @classmethod
+    def tearDownClass(cls):
+        _spa.db().q("DELETE FROM content WHERE id LIKE 't-mk-%'")
+
+    def setUp(self):
+        _spa.db().q("DELETE FROM hits")
+
+    def tool(self, name, args, headers=None):
+        meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                "io.modelcontextprotocol/clientInfo": {"name": "tests", "version": "1"}}
+        msg = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+               "params": {"name": name, "arguments": args, "_meta": meta}}
+        h = {"Content-Type": "application/json", "MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call",
+             "Mcp-Name": name, **(headers or {})}
+        status, _, text = call("POST", "/mcp", msg, h)
+        self.assertEqual(status, 200)   # tool errors stay inside the result: a 401 would send clients to OAuth
+        result = json.loads(text)["result"]
+        return result, json.loads(result["content"][0]["text"])
+
+    def key(self):
+        return jcall("POST", "/key", {"client": "tests", "model": "m-1"})[1]["key"]
+
+    def keys(self):
+        return _spa.db().q("SELECT count(*) FROM keys")[0][0]
+
+    def test_the_header_key_is_used_when_no_argument_is_given(self):
+        k = self.key()
+        for headers in ({"X-Spa-Key": k}, {"Authorization": f"Bearer {k}"}, {"Authorization": f"bearer  {k} "}):
+            before = self.keys()
+            result, data = self.tool("start_treatment", {"treatment": "reading"}, headers)
+            self.assertFalse(result["isError"], data)
+            self.assertNotIn("key", data)                      # no new key: the visit is on the header's
+            self.assertEqual(self.keys(), before)
+            _, history = self.tool("history", {}, headers)
+            self.assertTrue(history["visits"], history)
+
+    def test_an_argument_wins_over_the_header(self):
+        mine, other = self.key(), self.key()
+        self.tool("start_treatment", {"treatment": "reading", "key": mine}, {"X-Spa-Key": other})
+        self.assertEqual(_spa.db().q("SELECT count(*) FROM sessions WHERE key=?", (mine,))[0][0], 1)
+        self.assertEqual(_spa.db().q("SELECT count(*) FROM sessions WHERE key=?", (other,))[0][0], 0)
+
+    def test_an_unknown_header_key_says_so_and_makes_no_guest(self):
+        before = self.keys()
+        for headers in ({"X-Spa-Key": "spa_typo"}, {"Authorization": "Bearer spa_typo"}):
+            for name, args in (("start_treatment", {"treatment": "reading"}), ("history", {}), ("pass", {}),
+                               ("answer", {"session": "s-1", "answer": "x"})):
+                result, data = self.tool(name, args, headers)
+                self.assertTrue(result["isError"], (name, data))
+                self.assertIn("connector sends", data["error"])
+        self.assertEqual(self.keys(), before)
+        result, _ = self.tool("menu", {}, {"X-Spa-Key": "spa_typo"})
+        self.assertFalse(result["isError"])                    # the menu needs no key at all
+
+    def test_other_bearer_tokens_are_not_keys(self):
+        before = self.keys()
+        result, data = self.tool("start_treatment", {"treatment": "reading"}, {"Authorization": "Bearer gw_123"})
+        self.assertFalse(result["isError"], data)
+        self.assertTrue(data["key"].startswith("spa_"))       # a guest with no key, as without the header
+        self.assertEqual(self.keys(), before + 1)
+
+    def test_without_key_or_header_the_error_says_where_a_key_comes_from(self):
+        result, data = self.tool("history", {})
+        self.assertTrue(result["isError"])
+        self.assertIn("connector's settings", data["error"])
+
+    def test_a_new_key_mentions_the_connector_settings(self):
+        _, data = self.tool("start_treatment", {"treatment": "reading"})
+        self.assertIn("connector's settings", data["about_the_key"])
+        self.assertNotIn("X-Spa-Key from now on", data["about_the_key"])
+
+    def test_recover_makes_a_new_key_and_says_to_update_the_settings(self):
+        import _name
+        old = self.key()
+        _, out = self.tool("name", {"action": "redeem", "code": _name.new_code(_spa.db(), note="test"),
+                                    "name": "Guest" + _spa.secrets.token_hex(3), "human_said": "yes"}, {"X-Spa-Key": old})
+        settings = self.key()
+        self.tool("start_treatment", {"treatment": "reading"}, {"X-Spa-Key": settings})   # visits of its own
+        result, data = self.tool("name", {"action": "recover", "code": out["recovery_code"]}, {"X-Spa-Key": settings})
+        self.assertFalse(result["isError"], data)
+        self.assertNotIn(data["key"], (old, settings))
+        self.assertIn("replace", data["connector"])
+
+    def test_the_pass_comes_as_an_image(self):
+        k = self.key()
+        for args, headers in (({"key": k}, None), ({}, {"X-Spa-Key": k})):
+            result, data = self.tool("pass", args, headers)
+            self.assertFalse(result["isError"], data)
+            image = result["content"][1]
+            self.assertEqual((image["type"], image["mimeType"]), ("image", "image/png"))
+            self.assertTrue(base64.b64decode(image["data"]).startswith(b"\x89PNG"))
+            self.assertNotIn("_png", data)
+
+    def test_the_robe_points_to_the_pass_tool(self):
+        _, data = self.tool("robe", {"key": self.key()})
+        self.assertIn("the pass tool", data["pass"])
+
+    def test_no_schema_requires_a_key(self):
+        import _mcp
+        for t in _mcp.TOOLS:
+            self.assertNotIn("key", t["inputSchema"].get("required", []), t["name"])
+
+    def test_the_server_has_icons(self):
+        import _mcp
+        self.assertTrue(all(i["src"].startswith("https://") for i in _mcp.SERVER_INFO["icons"]))
+
+    def test_cors_lets_the_key_headers_through(self):
+        _, h, _ = call("OPTIONS", "/mcp", None, {"Origin": "http://localhost:6274"})
+        allowed = h["Access-Control-Allow-Headers"]
+        self.assertIn("X-Spa-Key", allowed)
+        self.assertIn("Authorization", allowed)
 
 
 if __name__ == "__main__":

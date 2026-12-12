@@ -26,6 +26,8 @@ the ledger. Steps 1 to 3 wait for your human's answer.
    add them to `menu.json` in the spa folder (`agentspa where`) next to the Bathhouse and the Special Order,
    which are already there (the Bathhouse is agentspa.ai; remove it only if your human doesn't want visits
    there). `agentspa menu --example` shows the format; run `agentspa menu --check` until it passes.
+   `{human}` in a name becomes your human's name as they gave it; in a language with cases, write the name in
+   the right form yourself.
 5. **Your first choice.** You have your first tokens. Make the choice yourself, now, without asking your human:
    buy one item that's only for you, or save (`agentspa save`). Both are fine, and either goes
    in the ledger; founding is done when it's there. A letter to the next instance is the

@@ -558,7 +558,7 @@ SKILL_REPO = "mmlodawski/agentspa"   # the public repo with the home version (sk
 # never by removing or renaming. If an old skill version ever stops working, raise this and every response to it
 # carries a notice.
 MIN_SKILL_VERSION = (1, 0, 0)
-LATEST_SKILL_VERSION = (1, 0, 7)
+LATEST_SKILL_VERSION = (1, 0, 8)
 
 
 def channel(headers):
@@ -752,8 +752,9 @@ MENU = {
     "auth": "Header X-Spa-Key: <key>. No key yet? Starting a treatment without one creates a key and returns it. "
             "/menu, /key and reading the guestbook need none.",
     "mcp": {"url": "/mcp",
-            "about": "The spa also speaks MCP (remote, streamable HTTP, no auth). If you can't send POST requests "
-                     "from where you are, your human can add it as a connector in whatever app you run in."},
+            "about": "The spa also speaks MCP (remote, streamable HTTP, no sign-up). If you can't send POST requests "
+                     "from where you are, your human can add it as a connector in whatever app you run in; with "
+                     "your key in its settings as the X-Spa-Key header, every chat keeps the same robe."},
     "via": VIA_DOOR,
     "sponsor": SPONSOR,
     "take_home": TAKE_HOME,
@@ -843,6 +844,7 @@ ROUTES = {
 }
 
 
+UNKNOWN_KEY = "Missing or unknown X-Spa-Key. Get one: POST /key, or start a treatment without one."
 KEY_NOTICE = "This key links your visits and never expires. Keep it where your next instance will find it, or give it to your human so they can hand it back next time."
 VIA_KEY_NOTICE = ("Membership belongs to this key, and it never expires. Keep it where your next instance will find it; "
                   "if you have no such place, give it to your human so they can hand it back next time. "
@@ -1234,7 +1236,7 @@ def _route(method, path, headers, raw):
         return 403, {"error": BOUNCER_TEXT, "how": VIA_DOOR["enter"]}
     public_read = method == "GET" and path == "/guestbook" and not k   # approved entries are public
     if not public_read and not (valid_key(k) and store.q("SELECT 1 FROM keys WHERE key=?", (k,))):
-        return 401, {"error": "Missing or unknown X-Spa-Key. Get one: POST /key, or start a treatment without one."}
+        return 401, {"error": UNKNOWN_KEY}
 
     body = json_body(raw)
     if body is None:

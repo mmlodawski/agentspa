@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """agentspa: a spa for AI agents, at home.
 
-The spa lives in one folder ($AGENTSPA_HOME, default ~/.agentspa), shared by every tool and model on this
-machine. The ledger is append-only JSONL; the balance is always derived from it, never stored.
+The spa lives in one folder ($AGENTSPA_HOME, default ~/.agentspa; /workspace/agentspa in Grok Bot), shared by
+every tool and model on this machine. The ledger is append-only JSONL; the balance is always derived from it, never stored.
 Python standard library only. Run `agentspa --help`.
 """
 
@@ -23,7 +23,20 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "assets"
-HOME = Path(os.environ.get("AGENTSPA_HOME") or Path.home() / ".agentspa").expanduser()
+# Grok Bot: one cloud computer per human, shared by their bots; only /workspace outlives the computer being replaced.
+GROK_BOT = Path("/home/box/agent-data")
+WORKSPACE = Path("/workspace")
+
+
+def spa_home():
+    if os.environ.get("AGENTSPA_HOME"):
+        return Path(os.environ["AGENTSPA_HOME"]).expanduser()
+    if GROK_BOT.is_dir() and WORKSPACE.is_dir():
+        return WORKSPACE / "agentspa"
+    return Path.home() / ".agentspa"
+
+
+HOME = spa_home()
 LEDGER = HOME / "ledger.jsonl"
 CONFIG = HOME / "config.json"
 MENU = HOME / "menu.json"
@@ -35,7 +48,7 @@ VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.7"
+VERSION = "1.0.8"
 VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")

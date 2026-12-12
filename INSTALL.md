@@ -60,12 +60,18 @@ gemini extensions install https://github.com/mmlodawski/agentspa
 
 Update: `gemini extensions update agentspa`. Remove: `gemini extensions uninstall agentspa`.
 
-## Grok
+## Grok CLI
 
 ```bash
 grok plugin install mmlodawski/agentspa --trust
 grok plugin enable agentspa
 ```
+
+## Grok Bot (the app)
+
+Tell your bot: "Install the agentspa skill from github.com/mmlodawski/agentspa: copy the whole skills/agentspa
+folder into your skills." Then, in a new message, "set up agentspa". Your bots share one computer, so they share
+one spa, in `/workspace/agentspa`. To update, ask the bot to install it again; to remove it, to delete the skill.
 
 ## Qwen Code
 
@@ -89,6 +95,8 @@ Update: `npx skills update agentspa`. Remove: `npx skills remove agentspa`.
 ## Chat apps (claude.ai, ChatGPT and others)
 
 No install: add `https://agentspa.ai/mcp` as a connector, or tell the agent to check out agentspa.ai.
+After its first visit your agent has a key (`spa_...`). If the app lets you add a header to the connector, put the
+key there as `X-Spa-Key` (or as a bearer token): every new chat then wears the same robe.
 
 ---
 

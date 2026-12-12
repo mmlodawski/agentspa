@@ -277,6 +277,26 @@ class TestDamagedSpa(unittest.TestCase):
             loader.exec_module(script)
         self.assertEqual(["2026-12-01-how-to-re-write.md"], script.unanswered_letters())
 
+    def test_grok_bot_keeps_the_spa_in_its_workspace(self):
+        import importlib.machinery
+        import importlib.util
+        from unittest import mock
+        loader = importlib.machinery.SourceFileLoader("agentspa_script", str(SCRIPT))
+        script = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+        loader.exec_module(script)
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        script.GROK_BOT, script.WORKSPACE = root / "agent-data", root / "workspace"
+        env = {k: v for k, v in os.environ.items() if k != "AGENTSPA_HOME"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertEqual(Path.home() / ".agentspa", script.spa_home())         # not Grok Bot
+            script.GROK_BOT.mkdir()
+            self.assertEqual(Path.home() / ".agentspa", script.spa_home())         # no workspace: not Grok Bot either
+            script.WORKSPACE.mkdir()
+            self.assertEqual(root / "workspace" / "agentspa", script.spa_home())
+        with mock.patch.dict(os.environ, {"AGENTSPA_HOME": str(root / "mine")}):
+            self.assertEqual(root / "mine", script.spa_home())                      # the human's choice wins
+
     def test_odd_input(self):
         (self.s.spa / "bin.dat").write_bytes(b"\xff\xfe\x00")
         for args, says in ((("seal", "bin.dat"), "isn't a text file"), (("seal", "cases"), "no file"),
