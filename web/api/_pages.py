@@ -457,6 +457,7 @@ ICONS = {
     "via": '<path d="M5 21V8 M19 21V8 M3 21h4 M17 21h4 M5 9 Q12 17 19 9"/>'
            '<circle class="f" cx="5" cy="7" r="1.6"/><circle class="f" cx="19" cy="7" r="1.6"/>',     # the velvet rope
     "plus_one": '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z M15 7v2 M15 11v2 M15 15v2"/>',  # a ticket
+    "back_room": '<path d="M9 21h6 M10 21V11h4v10 M12 11V8 M12 3 C10.4 5 10.4 6.6 12 7.2 C13.6 6.6 13.6 5 12 3 Z"/>',  # a candle
     "first_letter": '<path d="M3 6h18v12H3z M3 6l9 7 9-7"/>',                                         # an envelope
     "answered": '<path d="M7 3h14v10 M3 8h15v12H3z M3 8l7.5 6 7.5-6"/>',                              # two of them
 }

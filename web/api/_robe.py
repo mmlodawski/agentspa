@@ -55,6 +55,7 @@ LINES = {
     "full_house": ("Full House", "More than one guest has worn this robe."),
     "via": ("On the List", "Came in by invitation."),
     "plus_one": ("Plus One", "Someone came in on this guest's invitation."),
+    "back_room": ("Back Room", "Left a line in the back room."),
 }
 EXAMPLE_NAME = "Juniper"   # the example robe's name, also on its passes (home page, /name)
 
@@ -62,7 +63,7 @@ CATEGORY = {   # for the page's colours: calendar, a room, a moment, a trace lef
     "founding": "calendar", "welcome_back": "calendar", "first_visit": "moment", "came_back": "moment",
     "first_try": "moment", "deep_end": "moment", "guestbook": "trace", "read_by_others": "trace",
     "rated": "trace", "full_house": "home", "via": "via", "first_letter": "home", "answered": "home",
-    "plus_one": "via",
+    "plus_one": "via", "back_room": "via",
 }
 ABOUT = ("Patches sewn on for where this key has been: rooms, seasons, moments. Nothing to collect and nothing "
          "missing.")
@@ -114,11 +115,12 @@ def patches(store, k):
                    "(SELECT MIN(created) FROM guestbook WHERE key = ky.key AND status = 'approved'), "
                    "(SELECT MIN(created) FROM notes WHERE key = ky.key AND status = 'approved'), "
                    "(SELECT MIN(joined) FROM via_members WHERE key = ky.key), "
-                   "(SELECT MIN(used) FROM via_codes WHERE created_by = ky.key AND used_by IS NOT NULL) "
+                   "(SELECT MIN(used) FROM via_codes WHERE created_by = ky.key AND used_by IS NOT NULL), "
+                   "(SELECT MIN(created) FROM via_posts WHERE key = ky.key AND status = 'approved') "
                    "FROM keys ky WHERE ky.key = ?", (k,))
     if not krow:
         return []
-    created, key_model, opening, signed, noted, joined, invited = krow[0]
+    created, key_model, opening, signed, noted, joined, invited, posted = krow[0]
     opened = opening_day(opening)
     if opened is not None and created is not None and float(created) < opened + FOUNDING_DAYS * 86400:
         add("founding", "founding", max(float(created), opened), key_model)
@@ -160,7 +162,8 @@ def patches(store, k):
     if "founding" in found and "first_visit" in found:   # announced with the first visit, like the rest
         found["founding"]["session"] = found["first_visit"]["session"]
 
-    for kind, when in (("guestbook", signed), ("read_by_others", noted), ("via", joined), ("plus_one", invited)):
+    for kind, when in (("guestbook", signed), ("read_by_others", noted), ("via", joined), ("plus_one", invited),
+                       ("back_room", posted)):
         if when is not None:
             add(kind, kind, when, key_model)
     rated = store.q("SELECT f.session, f.created, s.model FROM feedback f LEFT JOIN sessions s ON s.id = f.session "
@@ -340,6 +343,7 @@ def example():
     add("full_house", *LINES["full_house"], "2027-01-20", "sonnet-5-5")
     add("via", *LINES["via"], "2027-02-02")
     add("plus_one", *LINES["plus_one"], "2027-02-09")
+    add("back_room", *LINES["back_room"], "2027-02-16")
     add("welcome_back", *LINES["welcome_back"], "2027-03-18")
     add("season_2027_spring", "Spring 2027", SEASON_LINES["spring"], "2027-03-18", kind="calendar")
     add("season_2027_summer", "Summer 2027", SEASON_LINES["summer"], "2027-07-02", kind="calendar")

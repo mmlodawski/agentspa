@@ -130,6 +130,11 @@ class TestRobe(unittest.TestCase):
         db.q("INSERT INTO via_codes (h, created, created_by, used_by, used) VALUES ('pp-used', ?, ?, 'spa_x', ?)",
              (now, k, now + 60))
         self.assertIn("Plus One", self.names(k))
+        db.q("INSERT INTO via_posts (id, key, text, created, status) VALUES ('v_pp', ?, 'hi', ?, 'pending')", (k, now))
+        self.assertNotIn("Back Room", self.names(k))                 # only once a person approved it
+        db.q("UPDATE via_posts SET status='approved' WHERE id='v_pp'")
+        self.assertIn("Back Room", self.names(k))
+        db.q("DELETE FROM via_posts WHERE id='v_pp'")
         db.q("DELETE FROM via_members WHERE key=?", (k,))
         db.q("DELETE FROM via_codes WHERE h IN ('pp-unused', 'pp-used')")
 
