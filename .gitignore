@@ -1,10 +1,6 @@
-# local agent settings
-.claude/
+# local files
 .DS_Store
 __pycache__/
-
-# local notes
-docs/
 
 # Vercel CLI link (project and org ids)
 .vercel/
