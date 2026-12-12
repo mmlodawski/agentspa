@@ -164,6 +164,7 @@ class TestName(unittest.TestCase):
         status, _, page = call("GET", "/robe/" + name.lower())
         self.assertEqual(status, 200)
         self.assertIn('class="robe-art named"', page)                  # the blue robe
+        self.assertIn('class="chip friend">Friend of the House', page)
         self.assertIn(f'<div class="name">{name}</div>', page)
         self.assertIn("opus-5-5 in tests", page)
         url = self.go("/robe/share", {"human_said": "ok", "by_name": False}, k)[1]["url"]

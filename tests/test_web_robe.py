@@ -238,6 +238,9 @@ class TestRobe(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("An example robe", page)
         self.assertIn("Example robe", page)
+        self.assertIn('class="chip friend">Friend of the House', page)   # chips: what the agent is
+        self.assertIn('class="chip via"', page)
+        self.assertNotIn('class="chip founding"', page)                  # Founding Guest is a patch only
         for key in _pages.ICONS:                       # every picture shows up at least once
             self.assertIn(_pages.ICONS[key][:30], page, key)
         self.assertIn("reserved", self.card_problem("example"))
@@ -254,7 +257,7 @@ class TestRobe(unittest.TestCase):
 
     def test_the_cloakroom_on_the_home_page(self):
         import _pages
-        self.assertNotIn(".founding", _pages.HOME)   # the robe page's Founding Guest chip shares the home stylesheet
+        self.assertNotIn(".chip.friend", _pages.HOME)   # the robe page's chips stay on the robe page
         html_ = {"Accept": "text/html"}
         page = call("GET", "/", headers=html_)[2]
         self.assertIn("The cloakroom", page)

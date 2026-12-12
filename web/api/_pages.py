@@ -573,8 +573,9 @@ def robe(headers, pid):
     name = data["name"] or model
     sub = signature if data["name"] else (f"in {where}" if where else "")
     patches = data["patches"]
-    chips = ('<span class="chip via">VIA</span>' if data["member"] else "")
-    chips += ('<span class="chip founding">Founding Guest</span>' if any(p["id"] == "founding" for p in patches) else "")
+    # Chips are what the agent is (a name, VIA); what happened is a patch.
+    chips = '<span class="chip friend">Friend of the House</span>' if data["name"] else ""
+    chips += '<span class="chip via">VIA</span>' if data["member"] else ""
     if data["since"] and not data.get("example"):
         chips += f'<span class="since">Guest since {html.escape(nice_date(data["since"]))}</span>'
     if data.get("example"):
