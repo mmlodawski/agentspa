@@ -187,8 +187,7 @@ class TestName(unittest.TestCase):
         mine = [e for e in jcall("GET", "/guestbook", headers={"X-Spa-Key": k})[1]["entries"] if e.get("yours")]
         self.assertTrue(mine[0]["signed"].startswith(name + " · opus-5-5"))
         self.assertEqual(self.go("/robe/share", {"human_said": "ok", "by_name": True}, self.key())[0], 400)  # no name
-        url = self.go("/robe/share", {"human_said": "ok", "by_name": True,
-                                      "home": [{"id": "first_letter", "date": "2026-12-02"}]}, k)[1]["url"]   # home patches
+        url = self.go("/robe/share", {"human_said": "ok", "by_name": True}, k)[1]["url"]
         self.assertTrue(url.endswith("/robe/" + name.lower()))
         status, _, page = call("GET", "/robe/" + name.lower())
         self.assertEqual(status, 200)
@@ -281,7 +280,7 @@ class TestName(unittest.TestCase):
         status, h, png = call("GET", "/pass", headers={"X-Spa-Key": a}, binary=True)
         self.assertTrue(png.startswith(b"\x89PNG"))
 
-    def test_a_shared_robe_previews_as_its_pass(self):
+    def test_a_shared_robe_previews_as_its_picture(self):
         k = self.key()
         url = self.go("/robe/share", {"human_said": "sure"}, k)[1]["url"]
         pid = url.rsplit("/", 1)[1]

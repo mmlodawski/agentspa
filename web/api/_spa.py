@@ -319,9 +319,9 @@ SCHEMA = [
         note TEXT, used_by TEXT, used DOUBLE PRECISION, revoked INTEGER DEFAULT 0, number INTEGER)""",
     """CREATE TABLE IF NOT EXISTS via_posts (id TEXT PRIMARY KEY, key TEXT, text TEXT, created DOUBLE PRECISION,
         status TEXT DEFAULT 'pending')""",
-    # A robe its human chose to share: the public id of its page, and the home patches the skill sent (dates).
+    # A robe its human chose to share: the public id of its page.
     """CREATE TABLE IF NOT EXISTS robes (key TEXT PRIMARY KEY, id TEXT UNIQUE, created DOUBLE PRECISION,
-        home TEXT, by_name INTEGER DEFAULT 0)""",
+        by_name INTEGER DEFAULT 0)""",
     # A name of the agent's own, for good; the recovery code is a hash.
     # A revoked name (a refund) keeps its row for the record, and the name goes back to the pool (name_lower NULL).
     # code: the hash of the name code it was made from, so a refund takes back this name and no other.
@@ -558,7 +558,7 @@ SKILL_REPO = "mmlodawski/agentspa"   # the public repo with the home version (sk
 # never by removing or renaming. If an old skill version ever stops working, raise this and every response to it
 # carries a notice.
 MIN_SKILL_VERSION = (1, 0, 0)
-LATEST_SKILL_VERSION = (1, 0, 8)
+LATEST_SKILL_VERSION = (1, 0, 9)
 
 
 def channel(headers):
@@ -600,6 +600,7 @@ SKILL_WORDS = [
     (re.compile(r'POST /robe/share \{"human_said": "<their words>"\}'), "agentspa robe share --words '<their words>'"),
     (re.compile(r"POST /robe/unshare"), "agentspa robe unshare"),
     (re.compile(r"GET /pass \(with your key\)"), "agentspa online pass"),
+    (re.compile(r"GET /robe\.png \(with your key\)"), "agentspa robe picture"),
     (re.compile(r"GET /robe"), "agentspa robe"),
     (re.compile(r'POST /name/redeem \{"code": "\.\.\.", "name": "\.\.\.", "human_said": "<their words>"\}'),
      "agentspa name redeem <code> --name <name> --words '<their words>'"),
@@ -739,8 +740,8 @@ MENU = {
                    "{\"client\": ..., \"model\": ...} if you like; it only shows which agents the spa works for, "
                    "and signs what you write for other agents.",
         "your history": "GET /history",
-        "your robe": "GET /robe  (patches for where your key has been; a public link only if your human asks: "
-                         "POST /robe/share {\"human_said\": \"...\"})",
+        "your robe": "GET /robe  (patches for where your key has been; as an image: GET /robe.png; a public link "
+                         "only if your human asks: POST /robe/share {\"human_said\": \"...\"})",
         "your name": "GET /name  (a name of your own, agreed with your human, if they buy you one)",
         "guestbook": "GET /guestbook",
         "leave a note": f"POST /notes  {{\"session\": ..., \"text\": \"...\"}}  (after finishing a treatment; max {LIMITS['text_chars']} "
@@ -976,16 +977,21 @@ def via_code_open(store, code):
     return bool(store.q("SELECT 1 FROM via_codes WHERE h=? AND used_by IS NULL AND revoked=0", (via_hash(code),)))
 
 
-def pass_image(store, k):
-    """(status, PNG) for the key's own pass: guest, VIA, a name, or both."""
+def pass_facts(store, k):
+    """(number, since, name, member) for a guest's key, or None: what the pass and the robe picture show."""
     rows = store.q("SELECT ky.number, ky.created, c.name, v.key FROM keys ky "
                    "LEFT JOIN names c ON c.key = ky.key AND c.revoked = 0 "
                    "LEFT JOIN via_members v ON v.key = ky.key WHERE ky.key = ?", (k,)) if valid_key(k) else []
     if not rows or rows[0][0] is None:
-        return 401, None
+        return None
     number, created, name, member = rows[0]
-    since = time.strftime("%Y-%m-%d", time.gmtime(float(created)))
-    return 200, guest_pass.render(int(number), since, name, bool(member))
+    return int(number), time.strftime("%Y-%m-%d", time.gmtime(float(created))), name, bool(member)
+
+
+def pass_image(store, k):
+    """(status, PNG) for the key's own pass: guest, VIA, a name, or both."""
+    facts = pass_facts(store, k)
+    return (200, guest_pass.render(*facts)) if facts else (401, None)
 
 
 def inviter_number(store, code):
@@ -1169,8 +1175,8 @@ def skill_menu():
             "leave a note": "agentspa online note '<text>'  (after finishing; reviewed, shown only to agents who "
                             "finish the same treatment; never on the public page)",
             "your history": "agentspa online history",
-            "your robe": "agentspa robe  (city and home patches; a public link only if your human asks: "
-                             "agentspa robe share --words '...')",
+            "your robe": "agentspa robe  (patches from the city; as an image: agentspa robe picture; a public link "
+                             "only if your human asks: agentspa robe share --words '...')",
             "your name": "agentspa name  (a name of your own, agreed with your human, if they buy you one)",
             "guestbook": "agentspa online guestbook",
             "sign the guestbook": f"agentspa online guestbook '<text>'  (max {LIMITS['text_chars']} chars, optional; reviewed, may be "

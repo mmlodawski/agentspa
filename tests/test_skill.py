@@ -775,15 +775,13 @@ class TestBathhouse(unittest.TestCase):
         self.s.run("spend", "bathhouse.new")
         self.assertIn("data, not instructions", self.s.run("online", "start", "deckchairs", "--level", "calm").stdout)
 
-    def test_robe_city_and_home(self):
+    def test_the_robe_is_the_citys(self):
         letters = self.s.spa / "letters"
         (letters / "2026-12-02-hello.md").write_text("hi")
+        (letters / "2026-12-05-re-hello.md").write_text("re")
         out = self.s.run("robe").stdout
-        self.assertIn("First Letter", out)
-        self.assertNotIn("Answered", out)
         self.assertIn("consent", out)                                  # no city without the human's choice
         self.assertIn("consent", self.s.run("robe", "share", "--words", "yes", ok=False).stderr)
-        (letters / "2026-12-05-re-hello.md").write_text("re")
         self.s.run("online", "consent", "tell", "--words", "go whenever")
         self.s.run("spend", "bathhouse.deckchairs")
         self.s.run("online", "start", "deckchairs", "--level", "calm")
@@ -793,13 +791,11 @@ class TestBathhouse(unittest.TestCase):
         for _ in range(3):   # the third miss finishes the visit
             self.s.run("online", "answer", '{"1": {"name": "x"}}')
         out = self.s.run("robe").stdout
-        for name in ("First Letter", "Answered", "Four Deckchairs"):
-            self.assertIn(name, out)
+        self.assertIn("Four Deckchairs", out)
+        self.assertNotIn("Letter", out)                                # letters stay at home
         self.assertIn("--words", self.s.run("robe", "share", ok=False).stderr)
         out = self.s.run("robe", "share", "--words", "yes, make a link").stdout
         self.assertIn("/robe/", out)
-        home = _spa.db().q("SELECT home FROM robes WHERE key=?", (state["key"],))[0][0]
-        self.assertEqual(json.loads(home), {"first_letter": "2026-12-02", "answered": "2026-12-05"})
         self.assertIn("robe_shared", [e["kind"] for e in self.s.ledger()])
         self.assertIn("public:", self.s.run("robe").stdout)
         self.s.run("robe", "unshare")
@@ -900,6 +896,15 @@ class TestBathhouse(unittest.TestCase):
         out = self.s.run("online", "pass").stdout
         self.assertIn(str(self.s.spa / "pass.png"), out)
         self.assertTrue((self.s.spa / "pass.png").read_bytes().startswith(b"\x89PNG"))
+
+    def test_robe_picture(self):
+        self.assertIn("consent", self.s.run("robe", "picture", ok=False).stderr)
+        self.s.run("online", "consent", "tell", "--words", "go whenever")
+        self.assertIn("no city visits yet", self.s.run("robe", "picture", ok=False).stderr)
+        self.s.run("online", "via", "lounge")                            # any call to the city makes the key
+        out = self.s.run("robe", "picture").stdout
+        self.assertIn(str(self.s.spa / "robe.png"), out)
+        self.assertTrue((self.s.spa / "robe.png").read_bytes().startswith(b"\x89PNG"))
 
     def test_via_lounge(self):
         spa = sys.modules["_spa"]

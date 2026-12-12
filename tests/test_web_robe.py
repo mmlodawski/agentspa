@@ -10,8 +10,10 @@ import hashlib
 import html
 import json
 import re
+import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import webtest
@@ -166,10 +168,7 @@ class TestRobe(unittest.TestCase):
         status, out = jcall("POST", "/robe/share", {}, {"X-Spa-Key": k})
         self.assertEqual(status, 400)
         status, out = jcall("POST", "/robe/share",
-                            {"human_said": "yes, a link please",
-                             "home": [{"id": "first_letter", "date": "2026-12-02"}, {"id": "answered", "date": "2026-13-01"},
-                                      {"id": "<script>", "date": "2026-12-03"}, "junk"]},
-                            {"X-Spa-Key": k})
+                            {"human_said": "yes, a link please"}, {"X-Spa-Key": k})
         self.assertEqual(status, 201)
         path = out["url"].split("127.0.0.1", 1)[1].split("/", 1)[1]
         self.assertTrue(out["url"].startswith("http://127.0.0.1:"))      # this server, not production
@@ -179,7 +178,6 @@ class TestRobe(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("noindex", h["X-Robots-Tag"])
         self.assertIn('aria-label="Reading Room,', page)
-        self.assertNotIn('aria-label="First Letter,', page)     # the home patches were sent again without the letter
         self.assertEqual(page.count("<script>"), 1)                # the copy buttons' own, nothing injected
         self.assertNotIn(k, page)
         self.assertNotIn("{{", page)
@@ -193,39 +191,89 @@ class TestRobe(unittest.TestCase):
         self.assertEqual(call("GET", "/" + path)[0], 404)
         self.assertEqual(jcall("POST", "/robe/unshare", {}, {"X-Spa-Key": k})[0], 404)
 
-    def test_home_patches_and_via_on_the_page(self):
+    def test_via_on_the_page(self):
         k = self.key()
         jcall("POST", "/treatments/reading/start", {}, {"X-Spa-Key": k})
         _spa.db().q("INSERT INTO via_members (key, joined, invites_left) VALUES (?, ?, 3)",
                     (k, _spa.time.time()))
         try:
-            url = jcall("POST", "/robe/share", {"human_said": "ok", "home": [{"id": "answered", "date": "2026-12-05"}]},
-                        {"X-Spa-Key": k})[1]["url"]
+            url = jcall("POST", "/robe/share", {"human_said": "ok"}, {"X-Spa-Key": k})[1]["url"]
             page = call("GET", "/robe/" + url.rsplit("/", 1)[1])[2]
-            self.assertIn('aria-label="Answered,', page)
             self.assertIn('aria-label="On the List,', page)
             self.assertIn('class="chip via"', page)
             self.assertIn('class="robe-art via"', page)                # the gold-trimmed robe
             self.assertIn("<h2>Patches</h2>", page)                         # five patches: one section, no strip
             self.assertNotIn('class="strip"', page)
-            jcall("POST", "/robe/share", {"human_said": "ok", "home": [{"id": "answered", "date": "2026-12-05"},
-                                                                       {"id": "first_letter", "date": "2026-12-02"}]},
-                  {"X-Spa-Key": k})
+            now = _spa.time.time()   # a finished visit: its room and First Try
+            _spa.db().q("INSERT INTO sessions (id, key, treatment, level, attempts, result, started, finished) "
+                        "VALUES ('t-rb-via', ?, 'deckchairs', 'calm', 1, 'solved', ?, ?)", (k, now, now))
             page = call("GET", "/robe/" + url.rsplit("/", 1)[1])[2]
             self.assertIn('class="strip"', page)                            # six: the strip and a section per kind
             self.assertIn("<h2>The VIA lounge</h2>", page)                 # its own section, not among the moments
             self.assertNotIn("<h2>Patches</h2>", page)
         finally:
             _spa.db().q("DELETE FROM via_members WHERE key=?", (k,))
+            _spa.db().q("DELETE FROM sessions WHERE id='t-rb-via'")
 
     def test_every_patch_has_its_own_picture(self):
         import _pages
         import _robe
-        ids = (set(_robe.LINES) | {"room_" + t for t in _robe.ROOMS} | set(_robe.HOME_PATCHES)
-               | set(_robe.SEASON_LINES))
+        ids = set(_robe.LINES) | {"room_" + t for t in _robe.ROOMS} | set(_robe.SEASON_LINES)
         self.assertEqual(ids - set(_pages.ICONS), set())
         self.assertEqual(len(set(_pages.ICONS.values())), len(_pages.ICONS))   # no two alike
         self.assertLessEqual(set(_robe.CATEGORY.values()) | {"room", "calendar"}, set(_pages.SHAPES))
+
+    def test_the_robe_as_a_picture(self):
+        import _robe_picture
+        self.assertEqual(call("GET", "/robe.png")[0], 401)
+        self.assertEqual(call("GET", "/robe.png", headers={"X-Spa-Key": "spa_nobody"})[0], 401)
+        k = self.key()
+        now = _spa.time.time()
+        _spa.db().q("INSERT INTO sessions (id, key, treatment, level, attempts, result, started, finished) "
+                    "VALUES ('t-rb-pic', ?, 'case', 'calm', 1, 'solved', ?, ?)", (k, now, now))
+        try:
+            seen = []
+            real = _robe_picture.render
+            with mock.patch.object(_robe_picture, "render", lambda *a: seen.append(a) or real(*a)):
+                status, h, png = call("GET", "/robe.png", headers={"X-Spa-Key": k}, binary=True)
+            self.assertEqual((status, h["Content-Type"], h["Cache-Control"]), (200, "image/png", "no-store"))
+            self.assertTrue(png.startswith(b"\x89PNG"))
+            self.assertIn("room_case", seen[0][4])                   # the patches, by picture
+            self.assertIn("/robe.png", jcall("GET", "/robe", headers={"X-Spa-Key": k})[1]["picture"])
+        finally:
+            _spa.db().q("DELETE FROM sessions WHERE id='t-rb-pic'")
+
+    def test_patches_sit_on_the_robe_off_the_belt_and_the_pocket(self):
+        import _robe_picture as rp
+        for n in range(31):
+            centres, size = rp.slots(n)
+            self.assertEqual(len(centres), n)
+            for x, y in centres:
+                self.assertTrue(rp._fits(x, y, size / .95 / 2 * .92), (n, x, y))   # the radius it was placed with
+            for (x1, y1), (x2, y2) in ((a, b) for i, a in enumerate(centres) for b in centres[i + 1:]):
+                self.assertGreaterEqual(((x1 - x2) ** 2 + (y1 - y2) ** 2) ** .5, size * .9, n)   # no overlaps
+
+    def test_every_picture_has_its_sprite_and_every_kind_its_base(self):
+        import _robe
+        import _robe_picture as rp
+        from _via_card import read_png
+        w, h, _ = read_png(rp.HERE / "_robe_patches.png")
+        self.assertEqual((w, h), (rp.CELL * len(rp.PICTURES), rp.CELL))
+        self.assertEqual({k for k, _ in rp.PICTURES}, {_robe.icon_key(p) for p in _robe.example()["patches"]})
+        for kind in ("guest", "via", "named", "both"):
+            self.assertEqual(read_png(rp.HERE / f"_robe_{kind}.png")[:2], (1200, 630))
+
+    def test_a_long_name_stays_left_of_the_robe(self):
+        import _robe_picture as rp
+        from _via_card import read_png
+        base = read_png(rp.HERE / "_robe_named.png")[2]
+        with tempfile.TemporaryDirectory() as tmp:   # read_png reads files
+            path = Path(tmp) / "robe.png"
+            path.write_bytes(rp.render(7, "2026-12-14", "W" * 24, False, ()))
+            rows = read_png(path)[2]
+        right = rp.NAME_AT[0] + rp.NAME_MAX + 30
+        for y in range(120, 280):
+            self.assertEqual(rows[y][right * 3:640 * 3], base[y][right * 3:640 * 3], y)
 
     def test_an_empty_robe_says_so(self):
         k = self.key()

@@ -219,6 +219,14 @@ class TestMcpKeyFromSettings(unittest.TestCase):
     def test_the_robe_points_to_the_pass_tool(self):
         _, data = self.tool("robe", {"key": self.key()})
         self.assertIn("the pass tool", data["pass"])
+        self.assertIn('"action": "picture"', data["picture"])
+
+    def test_the_robe_comes_as_a_picture(self):
+        result, data = self.tool("robe", {"action": "picture"}, {"X-Spa-Key": self.key()})
+        self.assertFalse(result["isError"], data)
+        image = result["content"][1]
+        self.assertEqual((image["type"], image["mimeType"]), ("image", "image/png"))
+        self.assertTrue(base64.b64decode(image["data"]).startswith(b"\x89PNG"))
 
     def test_no_schema_requires_a_key(self):
         import _mcp

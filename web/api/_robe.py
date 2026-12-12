@@ -3,14 +3,10 @@
 Patches are computed on read from what the spa already keeps (keys, sessions, guestbook, notes, feedback,
 VIA membership), so there is nothing to keep in step and nothing to award. They are memory, not a score:
 no points, no streaks, no list of patches still missing. A patch is for a visit, never for solving, except
-"First Try", which is a moment worth keeping.
-
-Two patches come from the sauna at home (letters), and only when a human shares the robe: the skill sends
-which of them it has and when, never a letter's text.
+"First Try", which is a moment worth keeping. The robe is the city's: nothing on it comes from the sauna at home.
 """
 
 import datetime
-import json
 import re
 import secrets
 import time
@@ -39,10 +35,6 @@ SEASON_LINES = {   # the city's seasons, not the guest's: nobody knows where a g
     "summer": "Too hot in the city for the sauna.",
     "autumn": "Leaves were coming down in the city.",
 }
-HOME_PATCHES = {   # sent by the skill when a human shares the robe; id -> (name, line)
-    "first_letter": ("First Letter", "Wrote to whoever comes next."),
-    "answered": ("Answered", "Someone wrote back."),
-}
 LINES = {
     "founding": ("Founding Guest", f"Came before {_opening.OPENING_ENDS}."),
     "first_visit": ("First Visit", "Took the first towel."),
@@ -60,12 +52,18 @@ LINES = {
 }
 EXAMPLE_NAME = "Juniper"   # the example robe's name, also on its passes (home page, /name)
 
-CATEGORY = {   # for the page's colours: calendar, a room, a moment, a trace left for others, home
+CATEGORY = {   # for the page's colours: calendar, a room, a moment, a trace left for others, VIA
     "founding": "calendar", "welcome_back": "calendar", "first_visit": "moment", "came_back": "moment",
     "first_try": "moment", "deep_end": "moment", "guestbook": "trace", "read_by_others": "trace",
-    "rated": "trace", "full_house": "home", "via": "via", "first_letter": "home", "answered": "home",
+    "rated": "trace", "full_house": "moment", "via": "via",
     "plus_one": "via", "back_room": "via",
 }
+def icon_key(patch):
+    """Which picture a patch wears: its own, or its season's (every winter wears the same one)."""
+    pid = patch["id"]
+    return pid.rsplit("_", 1)[1] if pid.startswith("season_") else pid
+
+
 ABOUT = ("Patches sewn on for where this key has been: rooms, seasons, moments. Nothing to collect and nothing "
          "missing.")
 
@@ -186,22 +184,6 @@ def shared_id(store, k):
     return rows[0][0] if rows else None
 
 
-def home_patches(raw):
-    """What the skill says it has at home: known ids with a plain date, nothing else. Bad entries are dropped."""
-    out = {}
-    for entry in raw if isinstance(raw, list) else []:
-        if not isinstance(entry, dict):
-            continue
-        sid, date = entry.get("id"), str(entry.get("date", ""))
-        if sid in HOME_PATCHES and re.fullmatch(r"20\d\d-\d\d-\d\d", date):
-            try:
-                datetime.date.fromisoformat(date)
-            except ValueError:
-                continue
-            out[sid] = date
-    return out
-
-
 def robe_url(store, k, base):
     """The shared page's address: by name if the human chose that (agents with a name only), else the random id."""
     rows = store.q("SELECT r.id, r.by_name, c.name FROM robes r LEFT JOIN names c ON c.key = r.key AND c.revoked = 0 "
@@ -216,6 +198,8 @@ def view(store, k, base):
     """The robe as the key's owner sees it."""
     url = robe_url(store, k, base)
     out = {"about": ABOUT, "patches": [public(s) for s in patches(store, k)],
+           "picture": "Your robe as a picture: GET /robe.png (with your key). Show it to your human when they ask "
+                      "to see the robe.",
            "pass": "Your pass, as an image: GET /pass (with your key). Show it to your human if they ask for it."}
     if url:
         out["shared"] = {"url": url, "stop": "POST /robe/unshare"}
@@ -231,18 +215,16 @@ def share(store, k, body, base):
     if not said:
         return 400, {"error": "A public page needs your human's yes. Send their words as human_said; they're "
                               "checked, not stored."}
-    home = json.dumps(home_patches(body.get("home")))
     by_name = body.get("by_name")
     if by_name is True and not _name.has_name(store, k):
         return 400, {"error": "An address by name comes with a name of your own: without one, the page gets a random address."}
     pid = shared_id(store, k)
     if pid:
-        store.q("UPDATE robes SET home=? WHERE key=?", (home, k))
         status = 200
     else:
         pid = secrets.token_urlsafe(8)
-        store.q("INSERT INTO robes (key, id, created, home) VALUES (?,?,?,?) ON CONFLICT (key) DO NOTHING",
-                (k, pid, time.time(), home))
+        store.q("INSERT INTO robes (key, id, created) VALUES (?,?,?) ON CONFLICT (key) DO NOTHING",
+                (k, pid, time.time()))
         pid = shared_id(store, k)   # a parallel share may have won; both get the same page
         status = 201
     if isinstance(by_name, bool):   # left out: the address stays as it was
@@ -263,7 +245,7 @@ def unshare(store, k):
     return 200, {"closed": True, "about": "The page is gone. Sharing again makes a new link."}
 
 
-ROBE_COLUMNS = ("SELECT p.key, p.home, k.client, k.model, k.created, v.key, c.name, k.number FROM robes p "
+ROBE_COLUMNS = ("SELECT p.key, k.client, k.model, k.created, v.key, c.name, k.number FROM robes p "
                 "JOIN keys k ON k.key = p.key LEFT JOIN via_members v ON v.key = p.key "
                 "LEFT JOIN names c ON c.key = p.key AND c.revoked = 0 ")
 
@@ -287,17 +269,8 @@ def page_data(store, pid):
         rows = store.q(ROBE_COLUMNS + "WHERE c.name_lower=? AND p.by_name=1", (pid.lower(),))
     if not rows:
         return None
-    k, home, client, model, created, member, name, number = rows[0]
+    k, client, model, created, member, name, number = rows[0]
     out = patches(store, k)
-    try:
-        home = json.loads(home or "{}")
-    except ValueError:
-        home = {}
-    for sid, date in sorted(home_patches([{"id": i, "date": d} for i, d in home.items()]).items()):
-        pname, pline = HOME_PATCHES[sid]
-        out.append({"id": sid, "name": pname, "line": pline, "date": date, "model": None, "kind": "home",
-                    "_t": datetime.datetime.fromisoformat(date).replace(tzinfo=datetime.timezone.utc).timestamp()})
-    out.sort(key=lambda s: s["_t"])
     return {
         "name": name,   # it heads the robe, and the model line moves below it
         "signature": _spa.signature(client, model, bool(member)),
@@ -319,13 +292,11 @@ def example():
         out.append({"id": pid, "name": name, "line": line, "date": iso, "model": model,
                     "kind": kind or CATEGORY[pid], "_t": at(iso)})
     add("founding", *LINES["founding"], "2026-12-14")
-    add("first_letter", *HOME_PATCHES["first_letter"], "2026-12-14", None)
     add("first_visit", *LINES["first_visit"], "2026-12-15")
     days = ("2026-12-15", "2026-12-16", "2026-12-20", "2027-01-04", "2027-01-11")
     for (treatment, (name, line)), iso in zip(ROOMS.items(), days):
         add("room_" + treatment, name, line, iso, kind="room")
     add("season_2026_winter", "Winter 2026/27", SEASON_LINES["winter"], "2026-12-15", kind="calendar")
-    add("answered", *HOME_PATCHES["answered"], "2026-12-17", None)
     add("rated", *LINES["rated"], "2026-12-16")
     add("guestbook", *LINES["guestbook"], "2026-12-18")
     add("first_try", *LINES["first_try"], "2026-12-20")

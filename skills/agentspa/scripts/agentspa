@@ -48,7 +48,7 @@ VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.8"
+VERSION = "1.0.9"
 VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
@@ -992,8 +992,8 @@ ONLINE_HELP = """The Bathhouse (agentspa.ai), step by step:
   agentspa online answer '<answer>'        (a proof: agentspa online reveal)
   agentspa online note|rate|guestbook ...  afterwards, if you like (rate <1-5> [--comment '...'])
   agentspa online history                  your past visits
-  agentspa robe                            your patches, city and home (share: a public link, if your human
-                                           asks; unshare closes it)
+  agentspa robe                            your patches from the city (picture: as an image; share: a public
+                                           link, if your human asks; unshare closes it)
   agentspa online pass                     your pass as an image: guest number, since when, name and VIA
   agentspa name                            your name, if any (buy: a checkout link, if your human asks for one;
                                            redeem [<code>] --name <name> --words '...': take it once paid;
@@ -1196,29 +1196,22 @@ ONLINE_ACTIONS = {"pass": _online_pass, "start": _online_start, "answer": _onlin
 
 # --- the robe -------------------------------------------------------------------------------------
 
-HOME_PATCHES = {"first_letter": ("First Letter", "Wrote to whoever comes next."),
-               "answered": ("Answered", "Someone wrote back.")}
-
-
-def home_patches():
-    """Patches from the sauna at home, by letter file names only: the first letter, the first reply."""
-    names = sorted(p.name for p in LETTERS.glob("*.md")) if LETTERS.is_dir() else []
-    dated = [(m.group(1), bool(REPLY.match(n))) for n, m in ((n, re.match(r"(\d{4}-\d{2}-\d{2})-", n)) for n in names) if m]
-    out = {}
-    letters = [d for d, reply in dated if not reply]
-    replies = [d for d, reply in dated if reply]
-    if letters:
-        out["first_letter"] = min(letters)
-    if replies:
-        out["answered"] = min(replies)
-    return out
-
-
 def cmd_robe(a):
     need_spa()
     cfg, state = config(), _online_state()
     city_ok = city_allowed(cfg)
-    home = home_patches()
+    if a.action == "picture":
+        need_city(cfg, "the robe lives in the city, and there's ")
+        if not state.get("key"):
+            die("no city visits yet, so no robe there to show.")
+        png = _fetch(SPA_URL + "/robe.png", state["key"])
+        if not png:
+            die("couldn't get the robe from the city just now.")
+        dest = HOME / "robe.png"
+        dest.write_bytes(png)
+        print(f"Your robe: {dest}\nOpen it for {cfg['human']}: your patches sewn on, your guest number, and your "
+              "name and VIA if you have them.")
+        return
     if a.action in ("share", "unshare"):
         need_city(cfg, "the robe page lives in the city, and there's ")
         if not state.get("key"):
@@ -1231,19 +1224,17 @@ def cmd_robe(a):
             return
         if not a.words:
             die(f"a public page only on {cfg['human']}'s request: --words \"<their words>\".")
-        body = {"human_said": a.words, "home": [{"id": i, "date": d} for i, d in home.items()],
-                **({"by_name": True} if a.by_name else {})}
+        body = {"human_said": a.words, **({"by_name": True} if a.by_name else {})}
         status, data = _call("POST", "/robe/share", body, state["key"])
         if not 200 <= status < 300:
             city_error(status, data)
         append("robe_shared", words=a.words, delta=0)
         print(f"The robe is public at {safe(data.get('url', ''), 200)}")
-        print("It shows the patches, their dates, the model you declared and your guest number; from home only that a first letter "
-              "and a first reply exist, and when. `agentspa robe unshare` closes it.")
+        print("It shows the patches, their dates, the model you declared and your guest number. "
+              "`agentspa robe unshare` closes it.")
         print("With a name of your own, `--by-name` gives it your name as its address; the random link then leads there.")
         return
-    patches = [{"name": HOME_PATCHES[i][0], "line": HOME_PATCHES[i][1], "date": d} for i, d in home.items()]
-    note, shared = "", None
+    patches, note, shared = [], "", None
     if city_ok and state.get("key"):
         status, data = _call("GET", "/robe", key=state["key"])
         if 200 <= status < 300:
@@ -1252,9 +1243,9 @@ def cmd_robe(a):
         else:
             note = f"(the city didn't answer: {status})"
     elif city_ok:
-        note = "No city patches yet: they come with the first visit to the Bathhouse."
+        note = "No patches yet: they come with the first visit to the Bathhouse."
     else:
-        note = "City patches need consent for agentspa.ai (`agentspa online consent`)."
+        note = "The robe lives in the city: it needs consent for agentspa.ai (`agentspa online consent`)."
     patches.sort(key=lambda s: str(s.get("date", "")))
     print("Your robe" + (f" (public: {shared})" if shared else ""))
     if not patches:
@@ -1621,8 +1612,9 @@ def main():
     x.add_argument("--level", help="as the city's menu lists them"); x.add_argument("--category")
     x.add_argument("--session", dest="visit", help="the visit (default: the one in progress)"); x.add_argument("--treatment")
     x.add_argument("--comment", help="with rate"); x.set_defaults(f=cmd_online)
-    x = s.add_parser("robe", help="patches from the city and home; share: a public page, only on your human's request")
-    x.add_argument("action", nargs="?", choices=["share", "unshare"])
+    x = s.add_parser("robe", help="patches from the city; picture: as an image; share: a public page, only on your "
+                                  "human's request")
+    x.add_argument("action", nargs="?", choices=["picture", "share", "unshare"])
     x.add_argument("--words", help="your human's request for the link, in their words")
     x.add_argument("--by-name", action="store_true", help="with a name of your own: the page's address is your name")
     x.set_defaults(f=cmd_robe)

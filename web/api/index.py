@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler
 sys.path.insert(0, os.path.dirname(__file__))
 import _name  # noqa: E402
 import _mcp  # noqa: E402
+import _robe_picture  # noqa: E402
 import _pages  # noqa: E402
 import _spa  # noqa: E402
 
@@ -105,14 +106,16 @@ class handler(BaseHTTPRequestHandler):
                 return self._send(status, dump({"error": "No such pass."}), {**JSON, **API_CORS})
             return self._send(200, png, {"Content-Type": "image/png", "Cache-Control": "public, max-age=86400",
                                          "X-Robots-Tag": "noindex", **API_CORS})
-        if method == "GET" and (path == "/pass" or (path.startswith("/robe/") and path.endswith(".png"))):
+        if method == "GET" and (path in ("/pass", "/robe.png") or (path.startswith("/robe/") and path.endswith(".png"))):
             try:
                 if path == "/pass":
                     status, png = _spa.pass_image(_spa.db(), self.headers.get("X-Spa-Key"))
+                elif path == "/robe.png":
+                    status, png = _robe_picture.of_key(_spa.db(), self.headers.get("X-Spa-Key"))
                 else:
-                    status, png = _pages.robe_pass(path[6:-4])
+                    status, png = _pages.robe_picture(path[6:-4])
             except Exception:  # noqa: BLE001
-                print("pass error:", file=sys.stderr)
+                print("picture error:", file=sys.stderr)
                 traceback.print_exc()
                 status, png = 500, None
             if png is None:

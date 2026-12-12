@@ -25,26 +25,27 @@ AMBER = (255, 191, 94)
 
 
 def read_png(path):
-    """(width, height, rows of RGB bytes) from a PNG written by write_png (8-bit RGB, no row filters)."""
+    """(width, height, rows of RGB or RGBA bytes) from a PNG written by write_png (8-bit, no row filters)."""
     data = Path(path).read_bytes()
-    pos, idat, w = 8, b"", 0
+    pos, idat, w, px = 8, b"", 0, 3
     while pos < len(data):
         n, kind = struct.unpack(">I4s", data[pos:pos + 8])
         body = data[pos + 8:pos + 8 + n]
         if kind == b"IHDR":
             w, h = struct.unpack(">II", body[:8])
+            px = 4 if body[9] == 6 else 3
         elif kind == b"IDAT":
             idat += body
         pos += 12 + n
-    raw, stride = zlib.decompress(idat), w * 3 + 1
+    raw, stride = zlib.decompress(idat), w * px + 1
     return w, h, [bytearray(raw[i * stride + 1:(i + 1) * stride]) for i in range(h)]
 
 
-def write_png(w, h, rows, level=6):
+def write_png(w, h, rows, level=6, alpha=False):
     def chunk(kind, body):
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
     raw = b"".join(b"\x00" + bytes(r) for r in rows)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6 if alpha else 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(raw, level)) + chunk(b"IEND", b""))
 
 

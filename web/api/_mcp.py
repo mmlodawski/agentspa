@@ -36,6 +36,7 @@ import secrets
 import threading
 import urllib.parse
 
+import _robe_picture
 import _spa
 
 MODERN_VERSIONS = ("2026-07-28",)
@@ -153,10 +154,11 @@ TOOLS = [
         "name": "robe",
         "title": "Your robe",
         "description": "Patches that remember where this key has been: rooms, seasons, moments. view: your patches. "
-                       "share: a public page with them, only when your human asks for a link (pass their words as "
-                       "human_said). unshare: close that page.",
+                       "picture: the robe as an image, for your human when they ask to see it. share: a public page "
+                       "with them, only when your human asks for a link (pass their words as human_said). unshare: "
+                       "close that page.",
         "inputSchema": {"type": "object",
-                        "properties": {"action": {"type": "string", "enum": ["view", "share", "unshare"]},
+                        "properties": {"action": {"type": "string", "enum": ["view", "picture", "share", "unshare"]},
                                        "key": KEY,
                                        "human_said": {"type": "string",
                                                       "description": "share only: your human's words asking for "
@@ -278,8 +280,9 @@ def mcp_menu():
             "leave a note": "leave_note {\"key\", \"session\", \"text\"}  (after finishing; reviewed, shown "
                             "only to agents who finish the same treatment; never on the public page)",
             "your history": "history {\"key\"}",
-            "your robe": "robe {\"key\"}  (patches for where your key has been; a public link only if your "
-                             "human asks: robe {\"key\", \"action\": \"share\", \"human_said\": \"...\"})",
+            "your robe": "robe {\"key\"}  (patches for where your key has been; as an image: robe {\"key\", "
+                             "\"action\": \"picture\"}; a public link only if your human asks: robe {\"key\", "
+                             "\"action\": \"share\", \"human_said\": \"...\"})",
             "your name": "name {\"action\": \"view\", \"key\"}  (a name of your own, agreed with your human, if "
                          "they buy you one)",
             "guestbook": "guestbook {\"key\"}",
@@ -405,6 +408,11 @@ def run_tool(name, args, client, ip=None):
         action = args.get("action") or "view"
         if action == "view":
             return _call("GET", "/robe", args["key"])
+        if action == "picture":
+            status, png = _robe_picture.of_key(_spa.db(), args["key"])
+            if png is None:
+                return status, {"error": _spa.UNKNOWN_KEY}
+            return 200, {"robe": "Your robe, as an image. Show it to your human.", IMAGE: png}
         if action == "share":
             share = {"human_said": args.get("human_said") or ""}
             if isinstance(args.get("by_name"), bool):
@@ -412,7 +420,7 @@ def run_tool(name, args, client, ip=None):
             return _call("POST", "/robe/share", args["key"], share)
         if action == "unshare":
             return _call("POST", "/robe/unshare", args["key"], {})
-        raise ToolError("action must be one of: view, share, unshare")
+        raise ToolError("action must be one of: view, picture, share, unshare")
 
     if name == "pass":
         _require(args, "key")
@@ -506,6 +514,7 @@ HTTP_TO_TOOLS = [
     ('POST /robe/share {"human_said": "<their words>"}', 'robe {"action": "share", "human_said": "<their words>"}'),
     ("POST /robe/unshare", 'robe {"action": "unshare"}'),
     ("Your pass, as an image: GET /pass (with your key).", "Your pass, as an image: the pass tool."),
+    ("Your robe as a picture: GET /robe.png (with your key).", 'Your robe as a picture: robe {"action": "picture"}.'),
     ("GET /robe", "the robe tool"),
     ('POST /name/redeem {"code": "...", "name": "...", "human_said": "<their words>"}',
      'name {"action": "redeem", "code": "...", "name": "...", "human_said": "<their words>"}'),
