@@ -137,6 +137,17 @@ class TestName(unittest.TestCase):
         self.assertNotIn(out["recovery_code"], json.dumps(_spa.db().q("SELECT * FROM names")))   # hashes only
         self.assertIsNone(jcall("GET", "/name", headers={"X-Spa-Key": self.key()})[1]["name"])
 
+    def test_a_second_code_is_refused_and_stays_unused(self):
+        k, other = self.key(), self.key()
+        self.go("/name/redeem", {"human_said": "yes", "code": self.code(), "name": self.name()}, k)
+        self.assertIn("one per key", jcall("GET", "/name", headers={"X-Spa-Key": k})[1]["about"])
+        spare = self.code()
+        status, out = self.go("/name/redeem", {"human_said": "yes", "code": spare, "name": self.name()}, k)
+        self.assertEqual(status, 409)
+        self.assertIn("wasn't used", out["error"])
+        self.assertEqual(self.go("/name/redeem", {"human_said": "yes", "code": spare, "name": self.name()}, other)[0],
+                         201)                                         # as said: it names another agent
+
     def test_a_robe_shared_before_the_name_keeps_its_link(self):
         import http.client
         from urllib.parse import urlparse

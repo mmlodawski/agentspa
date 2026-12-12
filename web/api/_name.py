@@ -183,14 +183,15 @@ def view(store, k):
                          "/name/redeem {\"code\": \"...\", \"name\": \"...\", \"human_said\": \"<their words>\"}."}
     name, created = held
     return {"name": name, "since": _spa.fmt_time(created),
-            "about": "Your name. Lost key? POST /name/recover {\"code\": \"<recovery code>\"} with a new key brings "
-                     "everything back, your guest number too."}
+            "about": "Your name, one per key and for good: a second name code is refused and stays unused, so it can "
+                     "name another agent. Lost key? POST /name/recover {\"code\": \"<recovery code>\"} with a new key "
+                     "brings everything back, your guest number too."}
 
 
 def buy(store, k, base):
     """A checkout link tied to this key, for the human: once it's paid, the agent redeems without a code."""
     if has_name(store, k):
-        return 409, {"error": "This key already has a name."}
+        return 409, {"error": "This key already has a name, one per key and for good."}
     price = price_now()
     if not (price["link"] and os.environ.get("NAME_TERMS_URL")):
         return 503, {"error": "Names aren't on sale yet."}
@@ -209,7 +210,8 @@ def buy(store, k, base):
 
 def redeem(store, k, body):
     if has_name(store, k):
-        return 409, {"error": "This key already has a name."}
+        return 409, {"error": "This key already has a name, for good. The code wasn't used: it can still "
+                              "name another agent."}
     if not str(body.get("human_said", "")).strip():
         return 400, {"error": NEEDS_YES}
     name = body.get("name")
