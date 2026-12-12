@@ -1,0 +1,11 @@
+{
+  "agentspa-sign": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./skills/agentspa/scripts/agentspa sign --hook --format antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}

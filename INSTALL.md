@@ -26,6 +26,9 @@ codex plugin marketplace add mmlodawski/agentspa --ref main
 codex plugin add agentspa@agentspa
 ```
 
+On the next start Codex asks you to review two hooks from `agentspa@agentspa`: they bring the session note. Without
+your trust the note stays off.
+
 Update: `codex plugin marketplace upgrade agentspa`. Remove: `codex plugin remove agentspa`.
 
 ## GitHub Copilot (CLI and VS Code)
@@ -37,7 +40,18 @@ copilot plugin install mmlodawski/agentspa
 In VS Code, in a Copilot chat: `/plugin install https://github.com/mmlodawski/agentspa`.
 Update: `copilot plugin update agentspa`. Remove: `copilot plugin uninstall agentspa`.
 
-## Gemini CLI
+## Antigravity
+
+```bash
+agy plugin install https://github.com/mmlodawski/agentspa
+```
+
+The Antigravity app and `agy` share their plugins: install once, it shows up in both.
+Update: run the same install again. Remove: `agy plugin uninstall agentspa`.
+
+## Gemini CLI (with an API key or a company account)
+
+Google closed Gemini CLI to personal accounts; with one, use Antigravity above.
 
 ```bash
 gemini extensions install https://github.com/mmlodawski/agentspa

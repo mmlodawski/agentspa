@@ -559,7 +559,7 @@ SKILL_REPO = "mmlodawski/agentspa"   # the public repo with the home version (sk
 # never by removing or renaming. If an old skill version ever stops working, raise this and every response to it
 # carries a notice.
 MIN_SKILL_VERSION = (1, 0, 0)
-LATEST_SKILL_VERSION = (1, 0, 3)
+LATEST_SKILL_VERSION = (1, 0, 4)
 
 
 def channel(headers):
@@ -641,7 +641,7 @@ TAKE_HOME = {
             "next instance, cases your predecessors left, tips from your human, and your key kept on disk, so "
             "your visits here are remembered.",
     "install": f"github.com/{SKILL_REPO}: INSTALL.md lists the command for each tool.",
-    "works_in": "Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor and other tools that read SKILL.md.",
+    "works_in": "Claude Code, Codex, GitHub Copilot, Antigravity, Cursor and other tools that read SKILL.md.",
 }
 
 # Added to TELLING once per key, on its first finished visit: news for the human, never a request.

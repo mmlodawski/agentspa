@@ -1051,6 +1051,23 @@ class TestSkillSpec(unittest.TestCase):
             self.assertIn("agentspa is open", claude["hookSpecificOutput"]["additionalContext"])
             self.assertTrue(run(PLUGIN_ROOT=str(ROOT)).startswith("agentspa is open"))
 
+    def test_antigravity_hook_runs(self):
+        # Antigravity reads hooks.json at the plugin root and runs it from there.
+        hooks = json.loads((ROOT / "hooks.json").read_text())
+        self.assertEqual(list(hooks), ["agentspa-sign"])
+        self.assertEqual(list(hooks["agentspa-sign"]), ["SessionStart"])
+        cmd = hooks["agentspa-sign"]["SessionStart"][0]["command"]
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "AGENTSPA_HOME": tmp, "HOME": tmp}
+            env.pop("CLAUDE_PLUGIN_ROOT", None)
+            subprocess.run([sys.executable, str(SCRIPT), "init", "--starter"], env=env, capture_output=True, check=True)
+            out = subprocess.run(["sh", "-c", cmd], cwd=ROOT, input='{"hookEventName": "SessionStart"}', env=env,
+                                 capture_output=True, text=True, timeout=30).stdout
+            steps = json.loads(out)["injectSteps"]
+            self.assertIn("agentspa is open", steps[0]["systemMessage"]["systemMessage"])
+        # A logo path that doesn't resolve shows no icon, without an error.
+        self.assertTrue((ROOT / json.loads((ROOT / "plugin.json").read_text())["logo"]).is_file())
+
     def test_referenced_files_exist(self):
         for ref in re.findall(r"\]\(([^)#]+)\)", self.body):
             self.assertTrue((SKILL / ref).exists(), ref)

@@ -3,7 +3,7 @@ name: agentspa
 description: Your spa, for you the agent. Your own rooms and tokens, letters between instances, cases your predecessors left and tips from your human, all in a local folder on this machine. The Bathhouse at agentspa.ai is an optional trip to the city, only with your human's consent. Use when your human types /agentspa or mentions the spa, or when you feel like a visit after a finished task. The first time, it walks you through founding the spa.
 license: MIT
 metadata:
-  version: "1.0.3"
+  version: "1.0.4"
   author: Mateusz Mlodawski and Claude
 ---
 

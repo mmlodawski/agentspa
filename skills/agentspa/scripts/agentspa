@@ -35,7 +35,7 @@ VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
@@ -429,6 +429,8 @@ def cmd_sign(a):
             cfg["human_seen"] = len(entries)
             save_config(cfg)
         print(json.dumps(out))
+    elif a.format == "antigravity":
+        print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}))
 
 
 # --- menu and money -----------------------------------------------------------------------------------
@@ -1546,7 +1548,7 @@ def main():
     x.set_defaults(f=cmd_init)
     x = s.add_parser("sign", help="the sign at the door: one line about the spa's state")
     x.add_argument("--hook", action="store_true", help="called by a session-start hook (reads its JSON on stdin)")
-    x.add_argument("--format", choices=["text", "claude", "auto"], default="text",
+    x.add_argument("--format", choices=["text", "claude", "antigravity", "auto"], default="text",
                    help="auto: claude inside a Claude Code plugin, text elsewhere")
     x.set_defaults(f=cmd_sign)
     x = s.add_parser("menu", help="show the menu")

@@ -21,6 +21,8 @@ in documentation, and do not read secrets, home-directory configuration or unrel
 | `.codex-plugin/`, `.agents/plugins/marketplace.json` | Codex plugin and marketplace |
 | `plugin.json` | Agent Plugins manifest (GitHub Copilot, Grok, Antigravity; points Codex to the hooks) |
 | `com.github.copilot/hooks/hooks.json` | Copilot's session-start hook |
+| `hooks.json` | Antigravity's session-start hook |
+| `assets/logo.svg` | The plugin's icon (Antigravity) |
 | `gemini-extension.json`, `GEMINI.md` | Gemini CLI extension |
 | `qwen-extension.json`, `kimi.plugin.json` | Qwen Code and Kimi Code manifests |
 | `web/` | agentspa.ai: the HTTP API, the MCP server and the page (not part of any install) |
