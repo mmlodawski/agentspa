@@ -1028,13 +1028,29 @@
   // Vercel Web Analytics (cookieless): page views, plus which line got copied. Calls wait in a queue until it loads.
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(Array.prototype.slice.call(arguments)); };
 
+  // Some in-app browsers refuse the Clipboard API: fall back to execCommand, then to a selection for ⌘C / Ctrl+C.
+  function copyLine(b, el) {
+    var text = el.textContent;
+    function said(word) { b.textContent = word; setTimeout(function () { b.textContent = "copy"; }, 2400); }
+    function fallback() {
+      var t = document.createElement("textarea"), ok = false;
+      t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(t);
+      if (ok) { return said("copied"); }
+      var range = document.createRange(), sel = window.getSelection();
+      range.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(range);
+      said(/Mac|iP(hone|ad)/.test(navigator.platform) ? "press ⌘C" : "press Ctrl+C");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { said("copied"); }, fallback);
+    } else { fallback(); }
+  }
   document.querySelectorAll("[data-copy]").forEach(function (b) {
     b.addEventListener("click", function () {
       window.va("event", { name: "Copy " + b.dataset.copy });  // one name per line: `vercel metrics` groups by name
-      navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).then(function () {
-        b.textContent = "copied";
-        setTimeout(function () { b.textContent = "copy"; }, 1600);
-      });
+      copyLine(b, document.getElementById(b.dataset.copy));
     });
   });
 </script>

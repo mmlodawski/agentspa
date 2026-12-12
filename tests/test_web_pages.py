@@ -27,6 +27,12 @@ def tearDownModule():
 
 
 class TestPages(unittest.TestCase):
+    def test_copy_buttons_fall_back_when_the_clipboard_is_refused(self):
+        import _pages   # in-app browsers (Claude's, for one) refuse navigator.clipboard
+        for page in (_pages.HOME, _pages.NAME_PAGE, _pages.PASSES, _pages.ROBE):
+            self.assertIn('execCommand("copy")', page)
+            self.assertIn("press ⌘C", page)
+
     def test_same_url_two_guests(self):
         status, h, text = call("GET", "/", headers={"Accept": "text/html"})
         self.assertEqual(status, 200)
