@@ -71,6 +71,8 @@ class handler(BaseHTTPRequestHandler):
 
         if path == "/mcp":
             if method == "OPTIONS":
+                if not _mcp.origin_ok(self.headers.get("Origin")):
+                    return self._send(403)
                 return self._send(204, headers=CORS)
             if method != "POST":
                 return self._send(405, dump(_mcp.GET_INFO), {**JSON, **CORS, "Allow": "POST, OPTIONS"})

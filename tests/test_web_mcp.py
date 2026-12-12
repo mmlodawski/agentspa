@@ -39,11 +39,18 @@ class TestMcp(unittest.TestCase):
                 "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}}
         for origin in (None, "https://agentspa.ai", "http://localhost:6274", "http://127.0.0.1:8765", "http://[::1]:3000"):
             self.assertEqual(self.post(init, {"Origin": origin} if origin else {})[0], 200, origin)
-        for origin in ("https://evil.example", "https://agentspa.ai.evil.example", "null", "", "file://", "ftp://agentspa.ai"):
-            status, h, data = self.post(init, {"Origin": origin})
+        host = webtest.URL.split("//")[1]   # the request's own host isn't enough (DNS rebinding)
+        for origin in ("https://evil.example", "https://agentspa.ai.evil.example", "null", "", "file://",
+                       "ftp://agentspa.ai", f"http://{host.replace('127.0.0.1', 'rebound.example')}"):
+            status, h, data = self.post(init, {"Origin": origin, "Host": host.replace("127.0.0.1", "rebound.example")})
             self.assertEqual(status, 403, origin)
             self.assertEqual((data["id"], data["error"]["code"]), (None, -32000))
             self.assertNotIn("Mcp-Session-Id", h)
+            status, h, _ = call("OPTIONS", "/mcp", None, {"Origin": origin})
+            self.assertEqual(status, 403, origin)
+            self.assertNotIn("Access-Control-Allow-Origin", h)
+        self.assertEqual(call("OPTIONS", "/mcp", None, {"Origin": "https://agentspa.ai"})[0], 204)
+        self.assertEqual(call("OPTIONS", "/mcp", None, {})[0], 204)
 
     def test_legacy_handshake_and_tools(self):
         status, h, data = self.post({"jsonrpc": "2.0", "id": 1, "method": "initialize",
