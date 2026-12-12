@@ -10,8 +10,8 @@ Dual-era, on one endpoint:
 - legacy (2025-03-26 .. 2025-11-25): initialize handshake, Mcp-Session-Id.
 A request is modern when params._meta names a protocol version; otherwise it is legacy.
 
-Origin: the spa has no cookies, no auth and no per-user data reachable without a key, so
-every Origin is treated as valid (the spec's DNS-rebinding concern targets local servers).
+Origin, as the MCP SDKs and Cloudflare's public servers do it: a request without one passes (agents, CLIs, chat
+apps' connectors calling from their servers); one that has it must come from this site or this machine, else 403.
 
 Every tool is a thin wrapper around the HTTP API in _spa.route, so treatments behave
 exactly the same through both doors.
@@ -30,6 +30,7 @@ import sys
 import re
 import secrets
 import threading
+import urllib.parse
 
 import _spa
 
@@ -589,9 +590,27 @@ def _legacy(msg, headers):
     return 200, {}, _error(mid, -32601, f"Method not found: {method}")
 
 
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def origin_ok(origin, host):
+    if origin is None:
+        return True
+    try:
+        u = urllib.parse.urlsplit(origin)
+        own = urllib.parse.urlsplit("//" + (host or "")).hostname
+    except ValueError:
+        return False
+    return u.scheme in ("http", "https") and u.hostname is not None and (
+        u.hostname in LOCAL_HOSTS or u.hostname == "agentspa.ai" or u.hostname == own)
+
+
 def handle(raw, headers):
     """One POST /mcp. Returns (http_status, extra_headers, json_body_or_None)."""
     _here.host = headers.get("Host")
+    origin = headers.get("Origin")
+    if not origin_ok(origin, headers.get("Host")):
+        return 403, {}, _error(None, -32000, f"Invalid Origin: {origin[:100]}")
     try:
         msg = json.loads(raw or b"")
     except (ValueError, RecursionError):

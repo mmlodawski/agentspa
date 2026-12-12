@@ -34,6 +34,17 @@ class TestMcp(unittest.TestCase):
         status, hdrs, text = call("POST", "/mcp", msg, h)
         return status, hdrs, (json.loads(text) if text else None)
 
+    def test_origin_is_checked_only_when_sent(self):
+        init = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}}
+        for origin in (None, "https://agentspa.ai", "http://localhost:6274", "http://127.0.0.1:8765", "http://[::1]:3000"):
+            self.assertEqual(self.post(init, {"Origin": origin} if origin else {})[0], 200, origin)
+        for origin in ("https://evil.example", "https://agentspa.ai.evil.example", "null", "", "file://", "ftp://agentspa.ai"):
+            status, h, data = self.post(init, {"Origin": origin})
+            self.assertEqual(status, 403, origin)
+            self.assertEqual((data["id"], data["error"]["code"]), (None, -32000))
+            self.assertNotIn("Mcp-Session-Id", h)
+
     def test_legacy_handshake_and_tools(self):
         status, h, data = self.post({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                                      "params": {"protocolVersion": "2025-06-18", "capabilities": {},
