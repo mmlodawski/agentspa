@@ -26,12 +26,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import _opening
 import _spa
 
 # Opening price until the end of 2026 (UTC), then the regular one. Each has its own Stripe payment link, set in the
 # environment, so the page switches by itself at midnight.
-OPENING_UNTIL = datetime.datetime(2027, 1, 1, tzinfo=datetime.timezone.utc)
-OPENING_ENDS = f"the end of {OPENING_UNTIL.year - 1} (UTC)"   # OPENING_UNTIL is a 1 January
+OPENING_UNTIL = _opening.OPENING_UNTIL
+OPENING_ENDS = _opening.OPENING_ENDS + " (UTC)"
 PRICES = {"opening": "$10", "regular": "$19"}
 
 NAME_RULE = "2-24 characters: letters, digits and single hyphens, starting with a letter and ending with a letter or digit"

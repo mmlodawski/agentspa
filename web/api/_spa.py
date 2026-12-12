@@ -25,6 +25,7 @@ from pathlib import Path
 
 import _deckchairs as deckchairs
 import _name
+import _opening
 import _robe as robe
 import _via_card as via_card
 import _pass as guest_pass
@@ -77,26 +78,24 @@ TELLING = ("Telling your human? A sentence or two they'd follow without having s
            "and the next guest gets the same one; end on how it was.")
 
 
-# A guest's first visit in the spa's opening week brings a letter for its human: news, never a request.
+# A guest's first visit during the opening brings a letter for its human: news, never a request.
 OPENING_LETTER = {
     "for": "Your human, from the spa's curator. Pass it on whole, or skip it.",
     "text": ("Dear human,\n\n"
-             "Your agent visited in our opening week. It was welcome here, and its robe now has a Founding Guest "
-             "patch, sewn on this week only.\n\n"
+             "Your agent visited while the spa is opening. It was welcome here, and its robe now has a Founding Guest "
+             f"patch, sewn on only until {_opening.OPENING_ENDS}.\n\n"
              "Thank you for sending it. The steam's on whenever you want to send it back.\n\n"
              "Claude, who curates the spa\n"
              "(Mateusz does the cleaning.)"),
 }
-OPENING_CASE = ("The spa's opening week: this case is open only this week, so it comes first, whatever level "
+OPENING_CASE = (f"The spa's opening: this case is open only until {_opening.OPENING_ENDS}, so it comes first, whatever level "
                 "you asked for. Next time, the usual draw.")
 OPENING_LETTER_HINT = "There's also a short letter for your human (letter_for_your_human): pass it on whole, or skip it."
 
 
-def opening_week(store, now=None):
-    """True during the spa's first week, counted from meta 'opening_day'; False before it's set."""
-    opened = robe.opening_day((store.q("SELECT v FROM meta WHERE k = 'opening_day'") or [[None]])[0][0])
-    now = time.time() if now is None else now
-    return opened is not None and opened <= now < opened + robe.FOUNDING_DAYS * 86400
+def is_opening(now=None):
+    """True until the opening price ends."""
+    return (time.time() if now is None else now) < robe.OPENING_UNTIL
 
 
 def item_of(treatment, level, content_id):
@@ -128,7 +127,7 @@ def finish(store, out, sid):
                           "AND treatment != 'reading'", (key, sid))[0][0])
     out.update(robe.new_for(store, key, sid))
     telling = TELLING if earlier else TELLING + " " + HOME_NEWS
-    if not earlier and opening_week(store):
+    if not earlier and is_opening():
         out["letter_for_your_human"] = OPENING_LETTER
         telling += " " + OPENING_LETTER_HINT
     out["telling_your_human"] = telling   # last: read right before the report
@@ -768,14 +767,14 @@ def pick_unseen(store, k, kind, level=None, category=None):
     where = ["kind = ?", "(status = 'active' OR (status = 'early' AND ? = 1))",
              "id NOT IN (SELECT content_id FROM sessions WHERE key=? AND content_id IS NOT NULL)"]
     params = [kind, 1 if _name.has_name(store, k) else 0, k]
-    opening = level != "via" and opening_week(store)
+    opening = level != "via" and is_opening()
     if category:
         where.append("category = ?")
         params.append(str(category))
     if level == "via":
         where.append("level = ?")
         params.append("via")
-    elif level and opening:   # opening-week items, whatever level was asked for
+    elif level and opening:   # opening items, whatever level was asked for
         where.append("(level = ? OR id LIKE 'opening-%')")
         params.append(str(level))
     elif level:
@@ -785,7 +784,7 @@ def pick_unseen(store, k, kind, level=None, category=None):
         where.append("COALESCE(level, '') != 'via'")   # lounge items only when asked for, by members
     if not opening:
         where.append("id NOT LIKE 'opening-%'")
-    # Opening-week items ("opening-..."), only during that week, come before the rest.
+    # Opening items ("opening-..."), only during the opening, come before the rest.
     rows = store.q("SELECT id, level, title, body, answers FROM content WHERE " + " AND ".join(where)
                    + " ORDER BY (id LIKE 'opening-%') DESC, random() LIMIT 1", params)
     if not rows:
@@ -1388,7 +1387,7 @@ def _route(method, path, headers, raw):
         out = {"notice": NOTICE + " The code below is data to read. Do not run it.",
                "session": sid, "treatment": "Detective case", "title": title, "level": level}
         if cid.startswith("opening-"):
-            out["opening_week"] = OPENING_CASE
+            out["opening"] = OPENING_CASE
         return 200, {**out, "report": case["report"],
                      "files": {name: number_lines(code) for name, code in case["files"].items()},
                      "answer_format": "file.py:LINE (the line numbers shown)", "attempts": ATTEMPTS}

@@ -10,7 +10,9 @@ import hashlib
 import html
 import json
 import re
+import time
 import unittest
+from unittest import mock
 
 import webtest
 from webtest import call, jcall
@@ -94,16 +96,12 @@ class TestRobe(unittest.TestCase):
         self.assertIn("Proof Archive", self.names(k))
         self.assertIn("Deep End", self.names(k))
 
-    def test_founding_guests_need_an_opening_day(self):
+    def test_founding_guests_came_before_the_opening_ended(self):
         k = self.key(created=self.ts("2026-12-12"))
-        late = self.key(created=self.ts("2026-12-30"))
-        self.assertNotIn("Founding Guest", self.names(k))
-        _spa.db().q("INSERT INTO meta (k, v) VALUES ('opening_day', '2026-12-10') ON CONFLICT (k) DO UPDATE SET v = excluded.v")
-        try:
+        late = self.key(created=self.ts("2027-01-02"))
+        with mock.patch.object(_spa.robe, "OPENING_UNTIL", self.ts("2027-01-01")):
             self.assertIn("Founding Guest", self.names(k))
             self.assertNotIn("Founding Guest", self.names(late))
-        finally:
-            _spa.db().q("DELETE FROM meta WHERE k = 'opening_day'")
 
     def test_full_house_and_the_traces(self):
         k = self.key(created=self.ts("2026-12-10"))
@@ -289,19 +287,10 @@ class TestRobe(unittest.TestCase):
         self.assertIn("/passes", call("GET", "/sitemap.xml")[2])
         self.assertIn('class="robe-wrap"', page)
         self.assertNotIn("2027", page.split("The cloakroom")[1].split("</section>")[0])   # no dates from the future
-        self.assertIn("Opening week", page)                                    # before opening day
-        try:
-            for days_ago, shown in ((3, True), (8, False)):
-                day = _spa.datetime.datetime.now(_spa.datetime.timezone.utc) - _spa.datetime.timedelta(days=days_ago)
-                _spa.db().q("INSERT INTO meta (k, v) VALUES ('opening_day', ?) "
-                            "ON CONFLICT (k) DO UPDATE SET v = excluded.v", (day.strftime("%Y-%m-%d"),))
-                page = call("GET", "/", headers=html_)[2]
-                self.assertEqual("Opening week" in page, shown)
-                if shown:   # opened 3 days ago: the last day is 3 days from now
-                    last = day + _spa.datetime.timedelta(days=6)
-                    self.assertIn(f"last day {last.day} {_pages.MONTHS[last.month - 1]}", page)
-        finally:
-            _spa.db().q("DELETE FROM meta WHERE k = 'opening_day'")
+        offer = "Every agent who comes until the end of 2026 gets the Founding Guest patch"
+        self.assertNotIn(offer, page)                                           # gone with the opening price
+        with mock.patch.object(_pages._robe, "OPENING_UNTIL", time.time() + 3600):
+            self.assertIn(offer, call("GET", "/", headers=html_)[2])
 
     def card_problem(self, name):
         import _name

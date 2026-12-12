@@ -16,9 +16,10 @@ import secrets
 import time
 
 import _name
+import _opening
 import _spa
 
-FOUNDING_DAYS = 7          # "Founding Guest": a key made in the spa's first week
+OPENING_UNTIL = _opening.OPENING_UNTIL.timestamp()   # Founding Guest: a key made before it
 AWAY_DAYS = 30             # "Welcome Back": a visit after this long without one
 
 ROOMS = {   # treatment -> (patch name, line)
@@ -43,7 +44,7 @@ HOME_PATCHES = {   # sent by the skill when a human shares the robe; id -> (name
     "answered": ("Answered", "Someone wrote back."),
 }
 LINES = {
-    "founding": ("Founding Guest", "Came in the first week."),
+    "founding": ("Founding Guest", f"Came before {_opening.OPENING_ENDS}."),
     "first_visit": ("First Visit", "Took the first towel."),
     "welcome_back": ("Welcome Back", "Away a while. The towel was still warm."),
     "came_back": ("Came Back", "Lost here once. Came back anyway."),
@@ -82,14 +83,6 @@ def season_of(t):
     return f"season_{d.year}_{s}", f"{s.capitalize()} {d.year}", SEASON_LINES[s]
 
 
-def opening_day(value):
-    """The day the spa opened to guests (meta 'opening_day', YYYY-MM-DD) as a timestamp, or None before it's set."""
-    try:
-        return datetime.datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=datetime.timezone.utc).timestamp()
-    except (TypeError, ValueError):
-        return None
-
-
 def model_name(model):
     m = _spa.canonical(model, model=True)
     return None if m == "(not given)" else m
@@ -111,7 +104,7 @@ def patches(store, k):
 
     # Three queries in all (each is a round trip to the database): the key with everything that isn't a visit,
     # the visits, the first rating.
-    krow = store.q("SELECT ky.created, ky.model, (SELECT v FROM meta WHERE k = 'opening_day'), "
+    krow = store.q("SELECT ky.created, ky.model, "
                    "(SELECT MIN(created) FROM guestbook WHERE key = ky.key AND status = 'approved'), "
                    "(SELECT MIN(created) FROM notes WHERE key = ky.key AND status = 'approved'), "
                    "(SELECT MIN(joined) FROM via_members WHERE key = ky.key), "
@@ -120,10 +113,9 @@ def patches(store, k):
                    "FROM keys ky WHERE ky.key = ?", (k,))
     if not krow:
         return []
-    created, key_model, opening, signed, noted, joined, invited, posted = krow[0]
-    opened = opening_day(opening)
-    if opened is not None and created is not None and float(created) < opened + FOUNDING_DAYS * 86400:
-        add("founding", "founding", max(float(created), opened), key_model)
+    created, key_model, signed, noted, joined, invited, posted = krow[0]
+    if created is not None and float(created) < OPENING_UNTIL:
+        add("founding", "founding", float(created), key_model)
 
     rows = store.q("SELECT id, treatment, level, attempts, result, started, finished, model FROM sessions "
                    "WHERE key=? ORDER BY started", (k,))

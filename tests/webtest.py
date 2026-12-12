@@ -32,6 +32,7 @@ def start():
     tmp = tempfile.TemporaryDirectory()
     _spa._db = _spa.Local(Path(tmp.name) / "spa.db")
     _spa.init_schema(_spa._db)
+    _spa.robe.OPENING_UNTIL = 0
     server = ThreadingHTTPServer(("127.0.0.1", 0), index.handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     URL = f"http://127.0.0.1:{server.server_address[1]}"

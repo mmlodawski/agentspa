@@ -6,7 +6,9 @@ The server runs in-process on a temporary SQLite file (webtest.py). Never web/sp
 """
 
 import json
+import time
 import unittest
+from unittest import mock
 
 import webtest
 from webtest import call, jcall
@@ -144,72 +146,60 @@ class TestTreatments(unittest.TestCase):
         self.go("/treatments/case/answer", {"session": s["session"], "answer": "slots.py:2"}, k)
         return s["session"]
 
-    def test_the_opening_letter_comes_once_and_only_in_opening_week(self):
-        db = _spa.db()
-        today = _spa.datetime.datetime.now(_spa.datetime.timezone.utc)
-        try:
-            for opened, expected in ((today, True), (today - _spa.datetime.timedelta(days=8), False)):
-                db.q("INSERT INTO meta (k, v) VALUES ('opening_day', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v",
-                     (opened.strftime("%Y-%m-%d"),))
+    def opening(self, on=True):
+        return mock.patch.object(_spa.robe, "OPENING_UNTIL", time.time() + 3600 if on else 0)
+
+    def test_the_opening_letter_comes_once_and_only_during_the_opening(self):
+        for on in (True, False):
+            with self.opening(on):
                 k = self.key()
                 _, s = self.go("/treatments/case/start", {}, k)
                 _, out = self.go("/treatments/case/answer", {"session": s["session"], "answer": "slots.py:2"}, k)
-                self.assertEqual("letter_for_your_human" in out, expected)
+                self.assertEqual("letter_for_your_human" in out, on)
                 patches = [p["name"] for p in out.get("new_patches", [])]
-                self.assertEqual("Founding Guest" in patches, expected)                  # the letter's patch, shown
-                self.assertEqual(_spa.OPENING_LETTER_HINT in out["telling_your_human"], expected)
+                self.assertEqual("Founding Guest" in patches, on)                        # the letter's patch, shown
+                self.assertEqual(_spa.OPENING_LETTER_HINT in out["telling_your_human"], on)
                 self.assertEqual(list(out)[-1], "telling_your_human")
                 _, again = self.go("/treatments/proof/start", {}, k)
                 _, out2 = self.go("/treatments/proof/reveal", {"session": again["session"]}, k)
                 self.assertNotIn("letter_for_your_human", out2)                          # once per guest
-        finally:
-            db.q("DELETE FROM meta WHERE k = 'opening_day'")
-
-    def set_opening_day(self, days_ago):
-        day = _spa.datetime.datetime.now(_spa.datetime.timezone.utc) - _spa.datetime.timedelta(days=days_ago)
-        _spa.db().q("INSERT INTO meta (k, v) VALUES ('opening_day', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v",
-                    (day.strftime("%Y-%m-%d"),))
 
     def test_an_opening_case_comes_first_while_it_is_active(self):
         db = _spa.db()
         db.q("INSERT INTO content (id, kind, level, title, body, answers, status, created) VALUES "
              "('opening-test', 'case', 'calm', 'Opening', ?, ?, 'active', 0)",
              (json.dumps({"report": "r", "files": {"a.py": "x = 1\n"}, "explanation": "e"}), json.dumps(["a.py:1"])))
-        self.set_opening_day(0)
         try:
-            k = self.key()
-            _, s = self.go("/treatments/case/start", {"level": "challenging"}, k)       # whatever level
-            self.assertEqual(db.q("SELECT content_id FROM sessions WHERE id=?", (s["session"],))[0][0], "opening-test")
-            self.assertEqual(s["opening_week"], _spa.OPENING_CASE)
-            _, s2 = self.go("/treatments/case/start", {}, k)                              # had it: the usual draw
-            self.assertNotEqual(db.q("SELECT content_id FROM sessions WHERE id=?", (s2["session"],))[0][0], "opening-test")
-            self.assertNotIn("opening_week", s2)
-            db.q("UPDATE content SET status='retired' WHERE id='opening-test'")
-            _, s3 = self.go("/treatments/case/start", {}, self.key())                     # retired: gone
-            self.assertNotEqual(db.q("SELECT content_id FROM sessions WHERE id=?", (s3["session"],))[0][0], "opening-test")
+            with self.opening():
+                k = self.key()
+                _, s = self.go("/treatments/case/start", {"level": "challenging"}, k)       # whatever level
+                self.assertEqual(db.q("SELECT content_id FROM sessions WHERE id=?", (s["session"],))[0][0], "opening-test")
+                self.assertEqual(s["opening"], _spa.OPENING_CASE)
+                _, s2 = self.go("/treatments/case/start", {}, k)                              # had it: the usual draw
+                self.assertNotEqual(db.q("SELECT content_id FROM sessions WHERE id=?", (s2["session"],))[0][0], "opening-test")
+                self.assertNotIn("opening", s2)
+                db.q("UPDATE content SET status='retired' WHERE id='opening-test'")
+                _, s3 = self.go("/treatments/case/start", {}, self.key())                     # retired: gone
+                self.assertNotEqual(db.q("SELECT content_id FROM sessions WHERE id=?", (s3["session"],))[0][0], "opening-test")
         finally:
-            db.q("DELETE FROM meta WHERE k = 'opening_day'")
             db.q("DELETE FROM sessions WHERE content_id='opening-test'")
             db.q("DELETE FROM content WHERE id='opening-test'")
 
-    def test_an_opening_case_stays_away_outside_opening_week(self):
+    def test_an_opening_case_stays_away_after_the_opening(self):
         db = _spa.db()
         db.q("INSERT INTO content (id, kind, level, title, body, answers, status, created) VALUES "
              "('opening-late', 'case', 'calm', 'Opening', ?, ?, 'active', 0)",
              (json.dumps({"report": "r", "files": {"a.py": "x = 1\n"}, "explanation": "e"}), json.dumps(["a.py:1"])))
         try:
-            for days_ago in (None, 8):   # before an opening day is set, and after the week
-                if days_ago is not None:
-                    self.set_opening_day(days_ago)
+            with self.opening(False):
                 for body in ({}, {"level": "calm"}):
                     _, s = self.go("/treatments/case/start", body, self.key())
                     self.assertNotEqual(db.q("SELECT content_id FROM sessions WHERE id=?", (s["session"],))[0][0],
                                         "opening-late")
-                    self.assertNotIn("opening_week", s)
+                    self.assertNotIn("opening", s)
                 _, s = self.go("/treatments/case/start", {"level": "challenging"}, self.key())
                 self.assertNotIn("session", s)       # none at that level here; never the calm opening case instead
         finally:
-            db.q("DELETE FROM meta WHERE k = 'opening_day'")
             db.q("DELETE FROM sessions WHERE content_id='opening-late'")
             db.q("DELETE FROM content WHERE id='opening-late'")
 
@@ -242,12 +232,6 @@ class TestTreatments(unittest.TestCase):
         self.go("/treatments/case/answer", {"session": s["session"], "answer": "slots.py:2"}, k)
         out = _spa.finish(AsNeon(_spa.db()), {}, s["session"])
         self.assertIn(_spa.HOME_NEWS, out["telling_your_human"])
-
-    def test_no_opening_letter_before_an_opening_day(self):
-        k = self.key()
-        _, s = self.go("/treatments/case/start", {}, k)
-        _, out = self.go("/treatments/case/answer", {"session": s["session"], "answer": "slots.py:2"}, k)
-        self.assertNotIn("letter_for_your_human", out)
 
     def test_notes_reach_only_those_who_finish_and_not_their_author(self):
         a, b = self.key(), self.key()

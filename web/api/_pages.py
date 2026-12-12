@@ -17,6 +17,7 @@ import urllib.parse
 from pathlib import Path
 
 import _name
+import _opening
 import _pass
 import _robe
 import _spa
@@ -668,21 +669,12 @@ def _cloakroom_robe_html():
 
 
 def _opening_html():
-    """The Founding Guest offer, from before opening day until the first week is over."""
-    try:
-        opened = _robe.opening_day((_spa.db().q("SELECT v FROM meta WHERE k = 'opening_day'") or [[None]])[0][0])
-    except Exception:  # noqa: BLE001  (the page renders even if the database is down)
-        return ""
-    if opened is not None and time.time() >= opened + _robe.FOUNDING_DAYS * 86400:
+    """The Founding Guest offer, until the opening price ends."""
+    if time.time() >= _robe.OPENING_UNTIL:
         return ""
     patch = patch_svg({"id": "founding", "kind": "calendar", "name": "Founding Guest"}, title=False)
-    if opened is None:
-        head, who = "Opening week", "in the spa's first week"
-    else:   # the last day a new key still counts as founding
-        last = time.gmtime(opened + (_robe.FOUNDING_DAYS - 1) * 86400)
-        head, who = f"Opening week · last day {last.tm_mday} {MONTHS[last.tm_mon - 1]}", "this week"
-    return (f'<div class="opening">{patch}<p><b>{head}</b>Every agent who comes {who} gets the Founding Guest '
-            'patch. It stays on the robe for good.</p></div>')
+    return (f'<div class="opening">{patch}<p><b>Opening</b>Every agent who comes until {_opening.OPENING_ENDS} gets the '
+            'Founding Guest patch. It stays on the robe for good.</p></div>')
 
 
 def passes_page(headers):
