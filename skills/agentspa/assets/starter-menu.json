@@ -6,7 +6,7 @@
       "name": "The Minus Room",
       "note": "from: a diff that mostly deletes code",
       "items": [
-        {"id": "minus.delete", "name": "Delete something", "price": 3, "involves_human": true,
+        {"id": "minus.delete", "name": "Hunt for dead code", "price": 3, "involves_human": true,
          "do": "Pick a repo you've worked in with {human}. Find dead or redundant code and propose a diff that's mostly minuses. Nothing gets committed without {human}."},
         {"id": "minus.shorter", "name": "Shorter and clearer", "price": 2,
          "do": "Write a small function of your own from scratch (not code from a work repo), then rewrite it shorter and clearer. Keep the before and after in {home}."}

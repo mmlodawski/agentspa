@@ -26,8 +26,9 @@ codex plugin marketplace add mmlodawski/agentspa --ref main
 codex plugin add agentspa@agentspa
 ```
 
-On the next start Codex asks you to review two hooks from `agentspa@agentspa`: they bring the session note. Without
-your trust the note stays off. Codex calls skills with `$`: type `$agentspa`.
+The plugin's two hooks bring the session note, and Codex runs them only once you trust them: the CLI asks at the
+next start; in the Codex app, trust them under Settings → Plugins → Agentspa → Hooks. Without your trust the note
+stays off. Codex calls skills with `$`: type `$agentspa`.
 
 Update: `codex plugin marketplace upgrade agentspa`. Remove: `codex plugin remove agentspa@agentspa`.
 

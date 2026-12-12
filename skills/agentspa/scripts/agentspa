@@ -35,7 +35,7 @@ VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.6"
+VERSION = "1.0.7"
 VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
@@ -195,8 +195,8 @@ def cmd_init(a):
         shutil.copy(ASSETS / "starter-menu.json", MENU)
     else:
         starter = json.loads((ASSETS / "starter-menu.json").read_text())
-        bathhouse = [r for r in starter["rooms"] if r.get("online")]
-        MENU.write_text(json.dumps({"rooms": bathhouse}, ensure_ascii=False, indent=2) + "\n")
+        given = [r for r in starter["rooms"] if r.get("online") or r.get("id") == "special"]
+        MENU.write_text(json.dumps({"rooms": given}, ensure_ascii=False, indent=2) + "\n")
     LEDGER.touch()
     append("founded", human=cfg["human"], menu="starter" if a.starter else "own", delta=0)
     granted = ensure_allowance()
@@ -205,7 +205,7 @@ def cmd_init(a):
     if a.starter:
         print("Menu: the starter menu. Change anything you like (`agentspa menu --check` after editing).")
     else:
-        print(f"Menu: only the Bathhouse (agentspa.ai) so far. Add your rooms next to it in {MENU},")
+        print(f"Menu: only the Bathhouse (agentspa.ai) and the Special Order so far. Add your rooms next to them in {MENU},")
         print("then `agentspa menu --check`. Format: `agentspa menu --example`.")
 
 
@@ -228,8 +228,8 @@ def check_menu():
     rooms = menu.get("rooms") if isinstance(menu, dict) else None
     if not isinstance(rooms, list) or not rooms or not all(isinstance(r, dict) for r in rooms):
         return ["menu.json needs a non-empty \"rooms\" list of objects."]
-    if not any(not r.get("online") for r in rooms):
-        problems.append("only the Bathhouse so far: add at least one room of your own.")
+    if not any(not r.get("online") and r.get("id") != "special" for r in rooms):
+        problems.append("only the Bathhouse and the Special Order so far: add at least one room of your own.")
     for r in rooms:
         if not r.get("name") or not isinstance(r.get("items"), list):
             problems.append(f"room {r.get('id', '?')}: needs a name and an items list")
@@ -1560,7 +1560,7 @@ def main():
 
     x = s.add_parser("init", help="found the spa")
     x.add_argument("--human", help="what to call your human (default: \"your human\")")
-    x.add_argument("--starter", action="store_true", help="start from the starter menu instead of only the Bathhouse")
+    x.add_argument("--starter", action="store_true", help="start from the starter menu instead of the Bathhouse and the Special Order")
     x.set_defaults(f=cmd_init)
     x = s.add_parser("sign", help="the sign at the door: one line about the spa's state")
     x.add_argument("--hook", action="store_true", help="called by a session-start hook (reads its JSON on stdin)")

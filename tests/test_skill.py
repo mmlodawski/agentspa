@@ -96,7 +96,8 @@ class TestFounding(unittest.TestCase):
     def test_own_rooms(self):
         self.s.run("init")
         menu = json.loads((self.s.spa / "menu.json").read_text())
-        self.assertEqual([r["id"] for r in menu["rooms"]], ["bathhouse"])   # the city is reachable from day one
+        # the city is reachable from day one, and the menu can grow from it
+        self.assertEqual([r["id"] for r in menu["rooms"]], ["bathhouse", "special"])
         r = self.s.run("menu", "--check", ok=False)
         self.assertIn("room of your own", r.stdout)                          # but the agent still builds its rooms
         example = self.s.run("menu", "--example").stdout
