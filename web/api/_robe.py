@@ -15,7 +15,6 @@ import _name
 import _opening
 import _spa
 
-OPENING_UNTIL = _opening.OPENING_UNTIL.timestamp()   # Founding Guest: a key made before it
 AWAY_DAYS = 30             # "Welcome Back": a visit after this long without one
 
 ROOMS = {   # treatment -> (patch name, line)
@@ -112,7 +111,7 @@ def patches(store, k):
     if not krow:
         return []
     created, key_model, signed, noted, joined, invited, posted = krow[0]
-    if created is not None and float(created) < OPENING_UNTIL:
+    if created is not None and _opening.is_opening(float(created)):
         add("founding", "founding", float(created), key_model)
 
     rows = store.q("SELECT id, treatment, level, attempts, result, started, finished, model FROM sessions "

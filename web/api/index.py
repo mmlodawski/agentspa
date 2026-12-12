@@ -99,7 +99,8 @@ class handler(BaseHTTPRequestHandler):
         if method == "GET" and path == "/name/thanks":
             status, page = _pages.name_thanks(self.headers, self.path.partition("?")[2])
             return self._send(status, page.encode(), {**_pages.HTML_HEADERS, "X-Robots-Tag": "noindex",
-                                                      "Cache-Control": "no-store"})
+                                                      "Cache-Control": "no-store",
+                                                      **({"Retry-After": "300"} if status == 503 else {})})
         if method == "GET" and path.startswith("/pass/example/") and path.endswith(".png"):
             status, png = _pages.example_pass(path[14:-4])
             if png is None:
@@ -114,15 +115,14 @@ class handler(BaseHTTPRequestHandler):
                     status, png = _robe_picture.of_key(_spa.db(), self.headers.get("X-Spa-Key"))
                 else:
                     status, png = _pages.robe_picture(path[6:-4])
+            except _spa.Closed:
+                status, png = 503, None
             except Exception:  # noqa: BLE001
                 print("picture error:", file=sys.stderr)
                 traceback.print_exc()
                 status, png = 500, None
             if png is None:
-                return self._send(status, dump({401: {"error": "Missing or unknown X-Spa-Key."},
-                                                404: {"error": "No such robe."}}.get(status, {"error": "Something broke "
-                                                                                                  "on our side."})),
-                                  {**JSON, **API_CORS})
+                return self._no_picture(status, {401: "Missing or unknown X-Spa-Key.", 404: "No such robe."}, API_CORS)
             return self._send(200, png, {"Content-Type": "image/png", "Cache-Control": "no-store",
                                          "X-Robots-Tag": "noindex", **API_CORS})
         if method == "GET" and path.startswith("/robe/"):
@@ -136,13 +136,14 @@ class handler(BaseHTTPRequestHandler):
         if method == "GET" and path.startswith("/via/card/"):
             try:
                 status, png = _spa.via_card_image(_spa.db(), path[10:])
+            except _spa.Closed:
+                status, png = 503, None
             except Exception:  # noqa: BLE001
                 print("via card error:", file=sys.stderr)
                 traceback.print_exc()
                 status, png = 500, None
             if png is None:
-                return self._send(status, dump({"error": "No such card."} if status == 404 else
-                                               {"error": "Something broke on our side."}), JSON)
+                return self._no_picture(status, {404: "No such card."})
             return self._send(200, png, {"Content-Type": "image/png", "Cache-Control": "no-store",
                                          "X-Robots-Tag": "noindex"})
         if method == "GET" and path == "/terms":
@@ -189,6 +190,15 @@ class handler(BaseHTTPRequestHandler):
                                         **({"Retry-After": str(data["retry_after_minutes"] * 60)}
                                            if status in (429, 503) and isinstance(data, dict)
                                            and isinstance(data.get("retry_after_minutes"), int) else {})})
+
+    def _no_picture(self, status, errors, cors=None):
+        """A picture route's JSON error; 503 with Retry-After when the database is down, as on the API."""
+        if status == 503:
+            data = dict(_spa.CLOSED)
+            retry = {"Retry-After": str(data["retry_after_minutes"] * 60)}
+        else:
+            data, retry = {"error": errors.get(status, "Something broke on our side.")}, {}
+        return self._send(status, dump(data), {**JSON, **(cors or {}), **retry})
 
     def do_GET(self):
         self._handle("GET")

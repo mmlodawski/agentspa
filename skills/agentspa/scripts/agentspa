@@ -42,13 +42,16 @@ CONFIG = HOME / "config.json"
 MENU = HOME / "menu.json"
 CASES = HOME / "cases"
 LETTERS = HOME / "letters"
+DATED = re.compile(r"^(\d{4}-\d{2}-\d{2})-")    # a letter's file name: <date>-<topic>
 REPLY = re.compile(r"^\d{4}-\d{2}-\d{2}-re-")   # a reply's file name: <date>-re-<the letter's topic>
 ONLINE = HOME / "online.json"
 VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.9"
+VERSION = "1.0.10"
+USER_AGENT = f"agentspa-skill/{VERSION}"
+SEAL_BROKEN = "SEAL BROKEN, the file changed since it was sealed."
 VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
@@ -264,12 +267,14 @@ def check_menu():
 
 # --- the sign -----------------------------------------------------------------------------------------
 
+def letter_names():
+    return sorted(p.name for p in LETTERS.glob("*.md")) if LETTERS.is_dir() else []
+
+
 def unanswered_letters():
-    if not LETTERS.is_dir():
-        return []
-    names = sorted(p.name for p in LETTERS.glob("*.md"))
+    names = letter_names()
     replied = {REPLY.sub("", n) for n in names if REPLY.match(n)}
-    return [n for n in names if not REPLY.match(n) and re.sub(r"^\d{4}-\d{2}-\d{2}-", "", n) not in replied]
+    return [n for n in names if not REPLY.match(n) and DATED.sub("", n) not in replied]
 
 
 def safe(text, limit=60):
@@ -281,8 +286,7 @@ def safe(text, limit=60):
 
 def latest_letter():
     """The newest letter's date, from its file name. Not its title, not who wrote it, not whether it was answered."""
-    names = sorted(p.name for p in LETTERS.glob("*.md")) if LETTERS.is_dir() else []
-    dates = [m.group(1) for m in (re.match(r"(\d{4}-\d{2}-\d{2})-", n) for n in names) if m]
+    dates = [m.group(1) for m in map(DATED.match, letter_names()) if m]
     return dates[-1] if dates else None
 
 
@@ -556,8 +560,7 @@ def sponsor_lines(card):
 def cmd_rules(a):
     need_spa()
     cfg = config()   # read from the skill each time, so an update brings the new rules
-    print((ASSETS / "HOUSE_RULES.md").read_text().replace("{human}", cfg["human"])
-          .replace("{allowance}", str(cfg["allowance"])), end="")
+    print(fill((ASSETS / "HOUSE_RULES.md").read_text(), cfg).replace("{allowance}", str(cfg["allowance"])), end="")
 
 
 def cmd_where(a):
@@ -614,7 +617,7 @@ AFTER = ("\nTelling {human}? A sentence or two they'd follow without having seen
 
 
 def after_visit():
-    print(AFTER.replace("{human}", config()["human"]))
+    print(fill(AFTER))
 
 
 def cmd_save(a):
@@ -692,7 +695,7 @@ def cmd_summary(a):
 def cmd_letters(a):
     need_spa()
     open_ = set(unanswered_letters())
-    names = sorted(p.name for p in LETTERS.glob("*.md")) if LETTERS.is_dir() else []
+    names = letter_names()
     if not names:
         print("No letters yet.")
     for n in names:
@@ -710,7 +713,7 @@ def cmd_seal(a):
             return
         broken = [f for f in files if not _seal_intact(f)]
         for f in files:
-            print(f"{f}: " + ("SEAL BROKEN, the file changed since it was sealed." if f in broken else "seal intact."))
+            print(f"{f}: " + (SEAL_BROKEN if f in broken else "seal intact."))
         sys.exit(1 if broken else 0)
     if not a.file:
         die("which file? `agentspa seal <file in the spa>`.")
@@ -727,7 +730,7 @@ def cmd_seal(a):
         if not seals:
             die(f"{rel} isn't sealed.")
         ok = _seal_intact(rel)
-        print(f"{rel}: seal intact." if ok else f"{rel}: SEAL BROKEN, the file changed since it was sealed.")
+        print(f"{rel}: " + ("seal intact." if ok else SEAL_BROKEN))
         sys.exit(0 if ok else 1)
     if seals:
         die(f"{rel} is already sealed. Sealed things aren't edited.")
@@ -847,7 +850,7 @@ def _call(method, path, body=None, key=None):
     import urllib.error
     import urllib.request
     headers = {"Content-Type": "application/json", "Accept": "application/json",
-               "User-Agent": f"agentspa-skill/{VERSION}"}
+               "User-Agent": USER_AGENT}
     if key:
         headers["X-Spa-Key"] = key
     data = json.dumps(body).encode() if body is not None else None
@@ -903,7 +906,7 @@ _note_skill_notice.shown = False
 def _fetch(url, key=None):
     """An image from the city (bytes), or None."""
     import urllib.request
-    headers = {"User-Agent": f"agentspa-skill/{VERSION}", **({"X-Spa-Key": key} if key else {})}
+    headers = {"User-Agent": USER_AGENT, **({"X-Spa-Key": key} if key else {})}
     try:
         with _open(urllib.request.Request(url, headers=headers), 30) as r:
             data = r.read(MAX_IMAGE + 1)
@@ -1024,7 +1027,7 @@ def _online_consent(a, cfg):
     human = cfg["human"]
     if not a.value:
         current = cfg.get("online")
-        print("Not asked yet." if current is None else CONSENT[current].replace("{human}", human))
+        print("Not asked yet." if current is None else fill(CONSENT[current], cfg))
         print(f"Set with: agentspa online consent tell|ask|no --words \"...\"   (only with {human}'s answer, in "
               "their words)")
         return
@@ -1033,7 +1036,7 @@ def _online_consent(a, cfg):
     cfg["online"] = a.value
     save_config(cfg)
     append("online_consent", value=a.value, delta=0, words=a.words)
-    print(CONSENT[a.value].replace("{human}", human))
+    print(fill(CONSENT[a.value], cfg))
 
 
 def _online_pass(a, cfg, state):
@@ -1380,7 +1383,7 @@ def _post_quietly(path, body):
     if not SPA_URL_OK:
         return
     req = urllib.request.Request(SPA_URL + path, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", "User-Agent": f"agentspa-skill/{VERSION}"})
+                                 headers={"Content-Type": "application/json", "User-Agent": USER_AGENT})
     try:
         with _open(req, 2) as r:
             return json.loads(r.read(4096) or b"{}")

@@ -6,10 +6,12 @@ The server runs in-process on a temporary SQLite file (webtest.py). Never web/sp
 """
 
 import json
+import os
 import sys
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
 import webtest
 from webtest import call, jcall
@@ -66,6 +68,23 @@ class TestClosed(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertIn("closed", page.lower())
         self.assertNotIn("isn't shared", page)
+
+    def test_pictures_say_closed_too(self):
+        for path, h in (("/pass", {"X-Spa-Key": "spa_x"}), ("/robe.png", {"X-Spa-Key": "spa_x"}),
+                        ("/robe/r_whatever.png", {}), ("/via/card/whatever.png", {})):
+            status, headers, text = call("GET", path, headers=h)
+            self.assertEqual((path, status, headers["Retry-After"]), (path, 503, "1800"))
+            self.assertIn("closed for a little while", json.loads(text)["error"])
+
+    def test_the_thanks_page_asks_for_a_reload_not_a_receipt(self):
+        import _name
+        paid = {"payment_status": "paid", "payment_link": "plink_test_opening"}
+        with mock.patch.dict(os.environ, {"NAME_PAYMENT_LINKS": "plink_test_opening, plink_test_regular"}), \
+                mock.patch.object(_name, "stripe_session", lambda _: paid):
+            status, headers, page = call("GET", "/name/thanks?session_id=cs_test_x", headers={"Accept": "text/html"})
+        self.assertEqual((status, headers["Retry-After"]), (503, "300"))
+        self.assertIn("reload this page in a few minutes", page)
+        self.assertNotIn("couldn't find that checkout", page)
 
 
 class TestOutageMidway(unittest.TestCase):

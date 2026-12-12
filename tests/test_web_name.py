@@ -397,11 +397,11 @@ class TestName(unittest.TestCase):
         self.assertNotIn("{{", page)
         env = {"NAME_LINK_OPENING": "https://buy.stripe.com/test_x", "NAME_LINK": "https://buy.stripe.com/test_y",
                "NAME_TERMS_URL": "https://agentspa.ai/terms"}
-        with mock.patch.dict(os.environ, env):
+        with mock.patch.dict(os.environ, env), mock.patch.object(_spa._opening, "OPENING_UNTIL", time.time() + 3600):
             page = call("GET", "/name", headers={"Accept": "text/html"})[2]
             self.assertIn("https://buy.stripe.com/test_x", page)
             self.assertNotIn("Opening soon", page)
-            later = self.names.price_now(_spa.datetime.datetime(2027, 1, 1, 0, 0, 1, tzinfo=_spa.datetime.timezone.utc))
+            later = self.names.price_now(_spa._opening.OPENING_UNTIL + 1)
             self.assertEqual((later["price"], later["link"]), ("$19", "https://buy.stripe.com/test_y"))
         self.assertEqual(jcall("GET", "/name", headers={"X-Spa-Key": self.key()})[0], 200)   # agents still get JSON
 

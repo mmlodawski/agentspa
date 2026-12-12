@@ -147,7 +147,7 @@ class TestTreatments(unittest.TestCase):
         return s["session"]
 
     def opening(self, on=True):
-        return mock.patch.object(_spa.robe, "OPENING_UNTIL", time.time() + 3600 if on else 0)
+        return mock.patch.object(_spa._opening, "OPENING_UNTIL", time.time() + 3600 if on else 0)
 
     def test_the_opening_letter_comes_once_and_only_during_the_opening(self):
         for on in (True, False):

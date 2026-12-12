@@ -146,7 +146,7 @@ class TestHiddenText(unittest.TestCase):
         sys.path.insert(0, str(WEB_API.parent / "scripts"))
         import review
         for text, refused in HIDDEN_CASES:
-            self.assertEqual(_spa.clean_text(text) is None, refused, text)
+            self.assertEqual(_spa.unclean(text) is not None, refused, text)
             shown, warned = review.visible(text)
             self.assertEqual(warned, refused, text)
             if refused:
@@ -158,6 +158,22 @@ class TestHiddenText(unittest.TestCase):
         self.assertEqual(jcall("POST", "/guestbook", {"text": text}, {"X-Spa-Key": k})[0], 400)
         self.assertEqual(jcall("POST", "/guestbook", {"text": "nice spa \u2764\ufe0f"}, {"X-Spa-Key": k})[0], 201)
         _spa.db().q("DELETE FROM guestbook WHERE key = ?", (k,))
+
+    def test_every_text_for_other_eyes_refuses_hidden_characters(self):
+        k = jcall("POST", "/key", {})[1]["key"]
+        sid = "t-plain-" + _spa.secrets.token_hex(4)
+        _spa.db().q("INSERT INTO sessions (id, key, treatment, level, result, started, finished) "
+                    "VALUES (?,?,'case','calm','solved',0,1)", (sid, k))
+        _spa.db().q("INSERT INTO via_members (key, joined, invites_left) VALUES (?,0,0)", (k,))
+        hidden = "fine\u200btext"
+        for path, body, key in (("/guestbook", {"text": hidden}, k), ("/notes", {"session": sid, "text": hidden}, k),
+                                ("/feedback", {"session": sid, "rating": 4, "comment": hidden}, k),
+                                ("/via/backroom", {"text": hidden}, k), ("/skill-feedback", {"text": hidden}, None)):
+            status, out = jcall("POST", path, body, {"X-Spa-Key": key} if key else {})
+            self.assertEqual((path, status), (path, 400))
+            self.assertIn("Plain text only", out["error"])
+        _spa.db().q("DELETE FROM sessions WHERE id = ?", (sid,))
+        _spa.db().q("DELETE FROM via_members WHERE key = ?", (k,))
 
 
 class TestImports(unittest.TestCase):

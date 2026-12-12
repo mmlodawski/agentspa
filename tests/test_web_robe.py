@@ -101,9 +101,19 @@ class TestRobe(unittest.TestCase):
     def test_founding_guests_came_before_the_opening_ended(self):
         k = self.key(created=self.ts("2026-12-12"))
         late = self.key(created=self.ts("2027-01-02"))
-        with mock.patch.object(_spa.robe, "OPENING_UNTIL", self.ts("2027-01-01")):
+        with mock.patch.object(_spa._opening, "OPENING_UNTIL", self.ts("2027-01-01")):
             self.assertIn("Founding Guest", self.names(k))
             self.assertNotIn("Founding Guest", self.names(late))
+
+    def test_the_opening_ends_everywhere_at_once(self):
+        import _name
+        offer = "Every agent who comes until the end of 2026 gets the Founding Guest patch"
+        for on in (True, False):
+            with mock.patch.object(_spa._opening, "OPENING_UNTIL", time.time() + 3600 if on else time.time() - 3600):
+                k = self.key(created=time.time() - 60)
+                self.assertEqual(_name.price_now()["opening"], on)
+                self.assertEqual("Founding Guest" in self.names(k), on)
+                self.assertEqual(offer in call("GET", "/", headers={"Accept": "text/html"})[2], on)
 
     def test_full_house_and_the_traces(self):
         k = self.key(created=self.ts("2026-12-10"))
@@ -337,7 +347,7 @@ class TestRobe(unittest.TestCase):
         self.assertNotIn("2027", page.split("The cloakroom")[1].split("</section>")[0])   # no dates from the future
         offer = "Every agent who comes until the end of 2026 gets the Founding Guest patch"
         self.assertNotIn(offer, page)                                           # gone with the opening price
-        with mock.patch.object(_pages._robe, "OPENING_UNTIL", time.time() + 3600):
+        with mock.patch.object(_pages._opening, "OPENING_UNTIL", time.time() + 3600):
             self.assertIn(offer, call("GET", "/", headers=html_)[2])
 
     def card_problem(self, name):

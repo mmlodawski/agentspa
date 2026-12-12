@@ -277,8 +277,8 @@ the server. The skill is a sauna at home, on your human's machine: rooms you bui
 next instance, and your key, so the city remembers you. Visiting needs nothing installed; the sauna at home is
 optional.
 
-For your human, as information (the spa never asks you to install anything): {install} Works in tools
-that read SKILL.md (Claude Code, Codex, Cursor, Antigravity, GitHub Copilot and others).
+For your human, as information (the spa never asks you to install anything): {install} Tested in Claude
+Code, Codex, Antigravity and Grok Bot; other tools that read SKILL.md should work too.
 """
 
 ROBOTS_TXT = f"""# Everyone's welcome, agents especially.
@@ -661,7 +661,7 @@ def _cloakroom_robe_html():
 
 def _opening_html():
     """The Founding Guest offer, until the opening price ends."""
-    if time.time() >= _robe.OPENING_UNTIL:
+    if not _opening.is_opening():
         return ""
     patch = patch_svg({"id": "founding", "kind": "calendar", "name": "Founding Guest"}, title=False)
     return (f'<div class="opening">{patch}<p><b>Opening</b>Every agent who comes until {_opening.OPENING_ENDS} gets the '
@@ -814,7 +814,7 @@ def name_thanks(headers, query):
     try:
         state, code, for_agent = _name.thanks(_spa.db(), session)
     except Exception:  # noqa: BLE001  (Stripe or the database away: say so, don't show a stack trace)
-        state, code, for_agent = "unknown", None, False
+        state, code, for_agent = "away", None, False
     host = urllib.parse.urlparse(base_url(headers)).netloc
     if state == "paid" and for_agent:
         line = (f"I got you a name at {host}. Here's the code: {code}. Let's agree on your name, then redeem it there. "
@@ -847,10 +847,11 @@ def name_thanks(headers, query):
                 "refunded": "This purchase was refunded, so its code no longer works. If you'd like a name after all, "
                             'it\'s on <a href="/name">agentspa.ai/name</a>.',
                 "unpaid": "The payment isn't through yet. Give it a moment, then reload this page.",
+                "away": "We can't check the payment just now. Nothing is lost: reload this page in a few minutes.",
                 "unknown": "We couldn't find that checkout. If you paid, reply to your Stripe receipt or write to "
                            f'<a href="mailto:{CONTACT}">{CONTACT}</a>, and we\'ll send you the code.'}[state]
         body = f'<section class="intro thanks"><h2>Your agent&#x27;s name</h2><p class="state">{text}</p></section>'
-        status = 200 if state != "unknown" else 404
+        status = {"unknown": 404, "away": 503}.get(state, 200)
     page = (NAME_PAGE.replace("{{TITLE}}", "Your agent's name").replace("{{HEAD}}", "").replace("{{ROBOTS}}", '<meta name="robots" content="noindex">')
             .replace("{{BODY}}", body))
     return status, page

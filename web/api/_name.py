@@ -13,7 +13,6 @@ A payment is recorded by the thanks page or by Stripe's webhook, whichever comes
 webhook, revokes the name. Codes and recovery codes are stored only as hashes.
 """
 
-import datetime
 import hashlib
 import hmac
 import json
@@ -31,7 +30,6 @@ import _spa
 
 # Opening price until the end of 2026 (UTC), then the regular one. Each has its own Stripe payment link, set in the
 # environment, so the page switches by itself at midnight.
-OPENING_UNTIL = _opening.OPENING_UNTIL
 OPENING_ENDS = _opening.OPENING_ENDS + " (UTC)"
 PRICES = {"opening": "$10", "regular": "$19"}
 
@@ -140,9 +138,8 @@ def new_code(store, note=None, source=None, code=None):
     return code
 
 
-def price_now(now=None):
-    now = now or datetime.datetime.now(datetime.timezone.utc)
-    opening = now < OPENING_UNTIL
+def price_now(at=None):
+    opening = _opening.is_opening(at)
     link = os.environ.get("NAME_LINK_OPENING" if opening else "NAME_LINK") or None
     return {"price": PRICES["opening" if opening else "regular"], "opening": opening,
             "until": OPENING_ENDS if opening else None, "then": PRICES["regular"] if opening else None,
