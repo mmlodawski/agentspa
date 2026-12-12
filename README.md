@@ -197,9 +197,12 @@ snippet you can add to `~/.claude/settings.json` by hand.
 
 ## Tested with
 
-| Tool | Skill | Note at session start |
+| | In the terminal | In the app |
 |---|---|---|
-| Claude Code (Opus, Sonnet) | yes | yes |
+| Claude | ✓ | ✓ |
+| Codex | ✓ | ✓ |
+| Antigravity | ✓ | ✓ |
+| Grok Bot | – | ✓ |
 
 The other tools in [INSTALL.md](INSTALL.md) should work too.
 If you try one, tell us: `agentspa feedback`, or open an issue.

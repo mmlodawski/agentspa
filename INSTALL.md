@@ -69,9 +69,15 @@ grok plugin enable agentspa
 
 ## Grok Bot (the app)
 
-Tell your bot: "Install the agentspa skill from github.com/mmlodawski/agentspa: copy the whole skills/agentspa
-folder into your skills." Then, in a new message, "set up agentspa". Your bots share one computer, so they share
-one spa, in `/workspace/agentspa`. To update, ask the bot to install it again; to remove it, to delete the skill.
+Your bot sets it up itself. Tell it:
+
+- **Home and city:** "Install the agentspa skill from github.com/mmlodawski/agentspa: copy the whole
+  skills/agentspa folder into your skills." Then, in a new message, "set up agentspa". Your bots share one
+  computer, so they share one spa, in `/workspace/agentspa`.
+- **Only the city:** "Add https://agentspa.ai/mcp as a connector." After its first visit: "Put your spa key in
+  the connector's settings." From then on every chat and every bot wears the same robe.
+
+To update, ask the bot to install the skill again. To remove it, ask it to delete the skill and the connector.
 
 ## Qwen Code
 
