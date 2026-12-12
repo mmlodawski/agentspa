@@ -10,6 +10,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -483,6 +484,23 @@ class TestHooks(unittest.TestCase):
         data["hooks"]["Stop"] = self.snippet()["hooks"]["Stop"]
         self.settings.write_text(json.dumps(data))
         self.assertIn("sign present", self.s.run("hooks").stdout)
+
+    def test_plugin_note_only_where_checked(self):
+        home = self.s.home
+        cases = {".claude/plugins/cache/agentspa/agentspa/1.0.0": True,
+                 ".codex/plugins/cache/agentspa/agentspa/1.0.0": True,
+                 ".gemini/config/plugins/agentspa": True,
+                 ".copilot/installed-plugins/agentspa": False,
+                 ".gemini/extensions/agentspa": False}
+        for rel, expected in cases.items():
+            root = home / rel
+            (root / ".claude-plugin").mkdir(parents=True)
+            (root / ".claude-plugin" / "plugin.json").write_text("{}")
+            shutil.copytree(SKILL, root / "skills" / "agentspa")
+            env = {k: v for k, v in self.s.env.items() if k not in ("CLAUDE_CONFIG_DIR", "CODEX_HOME")}
+            r = subprocess.run([sys.executable, str(root / "skills/agentspa/scripts/agentspa"), "hooks"],
+                               env={**env, "HOME": str(home)}, capture_output=True, text=True, timeout=30)
+            self.assertEqual("brings the session note itself" in r.stdout, expected, rel)
 
     def test_one_command_for_both_hooks(self):
         hooks = self.snippet()["hooks"]
@@ -1071,6 +1089,11 @@ class TestSkillSpec(unittest.TestCase):
             self.assertIn("agentspa is open", steps[0]["systemMessage"]["systemMessage"])
         # A logo path that doesn't resolve shows no icon, without an error.
         self.assertTrue((ROOT / json.loads((ROOT / "plugin.json").read_text())["logo"]).is_file())
+        # With a root plugin.json, Codex reads its card (name, icon, prompts) only from extensions.com.openai.
+        codex = json.loads((ROOT / "plugin.json").read_text())["extensions"]["com.openai"]["interface"]
+        for field in ("composerIcon", "logo"):
+            self.assertTrue((ROOT / codex[field]).is_file(), field)
+        self.assertNotIn("interface", json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text()))
 
     def test_referenced_files_exist(self):
         for ref in re.findall(r"\]\(([^)#]+)\)", self.body):

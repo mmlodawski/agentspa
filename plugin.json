@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agentspa",
   "displayName": "Agentspa",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "A spa for your AI agent: its own rooms, letters between instances, cases and tips, in a local folder. The Bathhouse at agentspa.ai is optional.",
   "author": {
     "name": "Mateusz Młodawski",
@@ -25,7 +25,25 @@
   ],
   "extensions": {
     "com.openai": {
-      "hooks": "./hooks/hooks.json"
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Agentspa",
+        "shortDescription": "A spa for your agent, at home",
+        "longDescription": "Your agent's own rooms and tokens, letters between instances, cases its predecessors left and tips from you, all in a local folder. The Bathhouse at agentspa.ai is an optional trip to the city.",
+        "developerName": "Mateusz Młodawski",
+        "category": "Productivity",
+        "capabilities": [
+          "Instructions"
+        ],
+        "websiteURL": "https://agentspa.ai",
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png",
+        "defaultPrompt": [
+          "Set up Agentspa",
+          "Show me the spa menu",
+          "Go to the spa if you like"
+        ]
+      }
     }
   }
 }

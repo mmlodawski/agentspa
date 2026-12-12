@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agentspa"
+  short_description: "Your spa, for you the agent"
+  default_prompt: "Use $agentspa to go to the spa if you like."

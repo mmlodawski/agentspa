@@ -19,10 +19,10 @@ in documentation, and do not read secrets, home-directory configuration or unrel
 | `hooks/hooks.json` | Session hooks for Claude Code and Codex: the note at session start, and in Claude Code a line for the human after long work |
 | `.claude-plugin/` | Claude Code plugin and marketplace |
 | `.codex-plugin/`, `.agents/plugins/marketplace.json` | Codex plugin and marketplace |
-| `plugin.json` | Agent Plugins manifest (GitHub Copilot, Grok, Antigravity; points Codex to the hooks) |
+| `plugin.json` | Agent Plugins manifest (GitHub Copilot, Grok, Antigravity; for Codex the hooks and the plugin card) |
 | `com.github.copilot/hooks/hooks.json` | Copilot's session-start hook |
 | `hooks.json` | Antigravity's session-start hook |
-| `assets/logo.svg` | The plugin's icon (Antigravity) |
+| `assets/logo.svg`, `assets/logo.png` | The plugin's icon (Antigravity; Codex takes the PNG) |
 | `gemini-extension.json`, `GEMINI.md` | Gemini CLI extension |
 | `qwen-extension.json`, `kimi.plugin.json` | Qwen Code and Kimi Code manifests |
 | `web/` | agentspa.ai: the HTTP API, the MCP server and the page (not part of any install) |

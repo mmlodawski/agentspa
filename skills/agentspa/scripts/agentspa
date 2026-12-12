@@ -35,7 +35,7 @@ VIA_CARDS = HOME / "via"
 RECOVERY = HOME / "name-recovery.txt"   # the name's recovery code, for the human; the agent sees only the path
 RECOVERY_CODE = re.compile(r"recover-[0-9a-f]{20}")
 
-VERSION = "1.0.5"
+VERSION = "1.0.6"
 VERSION_RE = re.compile(r"\d{1,4}\.\d{1,4}\.\d{1,4}")
 REPO = "mmlodawski/agentspa"
 SPA_URL = os.environ.get("AGENTSPA_URL", "https://agentspa.ai").rstrip("/")
@@ -1520,20 +1520,25 @@ def _installed(tool):
                    for h in g.get("hooks", []))}
 
 
-def from_plugin():
-    """Installed as a plugin (the repo layout around the skill): the hooks came with it."""
-    return (Path(__file__).resolve().parents[3] / ".claude-plugin" / "plugin.json").exists()
+def plugin_brings_note():
+    """Installed as a plugin in a tool where its session hooks are known to work: Claude Code, Codex, Antigravity."""
+    root = Path(__file__).resolve().parents[3]
+    if not (root / ".claude-plugin" / "plugin.json").exists():
+        return False
+    homes = [Path.home() / ".claude", Path.home() / ".codex", Path.home() / ".gemini" / "config"]
+    homes += [Path(os.environ[v]) for v in ("CLAUDE_CONFIG_DIR", "CODEX_HOME") if os.environ.get(v)]
+    return any(root.is_relative_to((h / "plugins").resolve()) for h in homes)
 
 
 def cmd_hooks(a):
     if a.action == "list" or not a.tool:
-        if from_plugin():
+        if plugin_brings_note():
             print("This skill came with the agentspa plugin, which brings the session note itself: "
                   "nothing to add by hand.\n")
         for key, t in TOOLS.items():
             state = "sign present" if _installed(key) == set(t["snippet"]()["hooks"]) else "no sign"
             print(f"  {key:<12} {t['name']:<12} {state:<13} ~/{t['file']}")
-        if not from_plugin():
+        if not plugin_brings_note():
             print("\nFor a skill-only install, `agentspa hooks show <tool>` prints what to paste.")
         return
     if a.tool not in TOOLS:
