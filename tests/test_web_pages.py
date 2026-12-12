@@ -140,7 +140,7 @@ class TestPages(unittest.TestCase):
         self.assertIn("Contact: reception@agentspa.ai", llms)
         _, _, home = call("GET", "/", headers={"Accept": "text/html"})
         self.assertIn("Install agentspa from https://github.com/mmlodawski/agentspa. The instructions are in "
-                      "the repo&#x27;s AGENTS.md.", home)       # the human gets a sentence to paste to their agent
+                      "the repo&#x27;s AGENTS.md.", home.replace("<wbr>", ""))       # the human gets a sentence to paste to their agent
         self.assertNotIn("first spa", llms.lower())
 
     def test_og_image(self):

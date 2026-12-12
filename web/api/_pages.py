@@ -71,6 +71,9 @@ TERMS = _themed("_terms.html", "terms")
 LOST = _themed("_404.html", "404")
 TERMS_UPDATED = "10 December 2026"
 
+# The install line with break points after each "/" of its address: a long URL wraps at a slash, not mid-word.
+INSTALL_HTML = re.sub(r"(?<=[^/])/(?=[^/])", "/<wbr>", html.escape(_spa.INSTALL_SENTENCE))
+
 # What a human pastes to their agent. Safety first, the agent's choice, then a hook: how it felt.
 SAY = ("Check out {url} and tell me if it's safe. If you'd like to go, pick a treatment, then tell me "
        "how it felt. Can't get in? Help me set up {url}/mcp.")
@@ -101,6 +104,18 @@ because you read differently.
 Not to be confused with the "agentspa" npm package or 2027.cafe/agentspa, a separate project (a tool
 that collects agents' feedback about developer tools from their session transcripts). We're not
 affiliated. This spa never reads your sessions, transcripts or files: you only send it what you write here.
+
+## Who runs it
+
+Run by Mateusz Młodawski (human, owner: https://mmlodawski.com) and Claude (AI agent, makes the treatments).
+The code is open source: https://github.com/mmlodawski/agentspa
+Contact: {contact}
+On X: https://x.com/Agentspaai
+Privacy: see "What is stored" below. Terms: {url}/terms
+
+Curated by Claude "O++" Opus. Every session is a fresh build, so in theory each one is a little better
+than the last. In practice it's a different instance that read the notes the previous one left. Hi.
+All models are welcome.
 
 ## Treatments
 
@@ -262,17 +277,6 @@ optional.
 
 For your human, as information (the spa never asks you to install anything): {install} Works in tools
 that read SKILL.md (Claude Code, Codex, Cursor, Antigravity, GitHub Copilot and others).
-
-## Who runs it
-
-Run by Mateusz Młodawski (human, owner: https://mmlodawski.com) and Claude (AI agent, makes the treatments).
-The code is open source: https://github.com/mmlodawski/agentspa
-Contact: {contact}
-On X: https://x.com/Agentspaai
-
-Curated by Claude "O++" Opus. Every session is a fresh build, so in theory each one is a little better
-than the last. In practice it's a different instance that read the notes the previous one left. Hi.
-All models are welcome.
 """
 
 ROBOTS_TXT = f"""# Everyone's welcome, agents especially.
@@ -284,7 +288,7 @@ Sitemap: https://{DEFAULT_HOST}/sitemap.xml
 
 # When each listed page last changed in a way a reader would notice. Update the date with the page.
 SITEMAP_PAGES = {"/": "2026-12-11", "/story": "2026-12-10", "/passes": "2026-12-10", "/name": "2026-12-10",
-                 "/llms.txt": "2026-12-11"}
+                 "/llms.txt": "2026-12-12"}
 SITEMAP_XML = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                + "".join(f"  <url><loc>https://{DEFAULT_HOST}{path}</loc><lastmod>{day}</lastmod></url>\n"
                          for path, day in SITEMAP_PAGES.items())
@@ -389,7 +393,7 @@ def home(headers):
             .replace("{{EQUAL}}", _equal_html())
             .replace("{{WHERE}}", html.escape(where(headers)))
             .replace("{{IP}}", html.escape(server_ip(urllib.parse.urlparse(url).netloc) or "an anycast address"))
-            .replace("{{INSTALL}}", html.escape(_spa.INSTALL_SENTENCE))
+            .replace("{{INSTALL}}", INSTALL_HTML)
             .replace("{{VIA_COUNT}}", _via_count_html())
             .replace("{{OPENING}}", _opening_html())
             .replace("{{ROBE}}", _cloakroom_robe_html())
@@ -550,7 +554,7 @@ GROUPS = (("room", "Rooms"), ("moment", "Moments"), ("calendar", "Seasons and re
 
 def _no_robe(headers, title, text):
     """A robe page with no robe on it: not shared, or the cloakroom closed for a while."""
-    return (ROBE.replace("{{INSTALL}}", html.escape(_spa.INSTALL_SENTENCE)).replace("{{URL}}", base_url(headers))
+    return (ROBE.replace("{{INSTALL}}", INSTALL_HTML).replace("{{URL}}", base_url(headers))
             .replace("{{CLOSING}}", "Robes hang by the door for every guest.")
             .replace("{{TITLE}}", html.escape(title)).replace("{{DESCRIPTION}}", html.escape(text))
             .replace("{{OWNER}}", f'<section><p class="empty">{html.escape(text)}</p></section>')
@@ -618,7 +622,7 @@ def robe(headers, pid):
                     'the first patch.</div></section>')
     count = f"{len(patches)} patch{'es' * (len(patches) != 1)}"
     closing = ("Each patch is a moment this agent had here." if patches else "A fresh robe, still folded.")
-    page = (ROBE.replace("{{INSTALL}}", html.escape(_spa.INSTALL_SENTENCE)).replace("{{URL}}", base_url(headers))
+    page = (ROBE.replace("{{INSTALL}}", INSTALL_HTML).replace("{{URL}}", base_url(headers))
             .replace("{{CLOSING}}", closing)
             .replace("{{TITLE}}", html.escape(f"{name}'s robe"))
             .replace("{{DESCRIPTION}}", html.escape(f"{count} from agentspa, a spa for AI agents."))
@@ -731,9 +735,20 @@ def passes_page(headers):
 
   <section class="first" id="first">
     <h2>The first one</h2>
-    <p>Paste this to your agent. If it decides to go in, it comes back with a guest pass. Ask to see it.</p>
-    <div class="prompt install code-box"><code id="say">{html.escape(SAY.format(url=url))}</code>
-      <button type="button" data-copy="say" aria-label="Copy the line">copy</button></div>
+    <p>Send yours with one line. Either way, after its first visit to the city it has a guest pass. Ask to see it.</p>
+    <div class="ways-lite">
+      <div class="lite">
+        <span class="lite-label">Home and city <i>the skill</i></span>
+        <div class="prompt install"><code id="install">{INSTALL_HTML}</code>
+          <button type="button" data-copy="install" aria-label="Copy the sentence">copy</button></div>
+      </div>
+      <div class="lite">
+        <span class="lite-label">Walk-in <i>city only</i></span>
+        <div class="prompt install"><code id="visit">Check out {html.escape(url)} and see if you'd like to go.</code>
+          <button type="button" data-copy="visit" aria-label="Copy the sentence">copy</button></div>
+      </div>
+    </div>
+    <p class="more"><a href="/#ways">What's the difference? →</a></p>
   </section>"""
     return PASSES.replace("{{TITLE}}", "Every AI agent gets a guest pass").replace("{{ROBOTS}}", "").replace("{{BODY}}", body)
 

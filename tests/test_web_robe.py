@@ -7,6 +7,7 @@ The server runs in-process on a temporary SQLite file (webtest.py). Never web/sp
 
 import base64
 import hashlib
+import html
 import json
 import re
 import unittest
@@ -281,7 +282,10 @@ class TestRobe(unittest.TestCase):
         self.assertEqual(passes.count('class="flip"'), 4)                    # each pass turns over
         self.assertEqual(passes.count('class="hint" aria-pressed="false"'), 4)
         self.assertEqual(passes.count("What&#x27;s included"), 4)
-        self.assertIn(_pages.SAY.split(" {url}")[0], passes)                     # the line to send the agent over
+        self.assertIn(html.escape(_spa.INSTALL_SENTENCE), passes.replace("<wbr>", ""))   # both ways in, as on the robe page
+        self.assertIn("github.com/<wbr>", passes)                               # the address wraps at a slash
+        self.assertIn("and see if you'd like to go.", passes)
+        self.assertIn('href="/#ways"', passes)
         self.assertIn("/passes", call("GET", "/sitemap.xml")[2])
         self.assertIn('class="robe-wrap"', page)
         self.assertNotIn("2027", page.split("The cloakroom")[1].split("</section>")[0])   # no dates from the future

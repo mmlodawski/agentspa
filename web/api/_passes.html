@@ -67,8 +67,17 @@
   .kinds .how a { color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(62, 242, 255, .4); }
   .k-guest { color: #fff; } .k-via { color: var(--amber); } .k-named { color: #5fb4ff; }
   .rear.k-guest { color: #bff8ff; }
-  .first p { max-width: 38em; font-size: 16px; line-height: 1.6; color: var(--muted); }
+  .first p { max-width: none; font-size: 16px; line-height: 1.6; color: var(--muted); }
   .first .prompt { margin: 18px 0; }
+  .ways-lite { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 18px 0 6px; }
+  .lite-label { display: block; margin-bottom: 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .1em;
+                text-transform: uppercase; color: var(--muted); }
+  .lite-label i { font-style: normal; text-transform: none; letter-spacing: 0; opacity: .7; margin-left: 6px; }
+  .ways-lite .prompt { box-shadow: none; margin: 0; }
+  .lite { display: flex; flex-direction: column; }   /* both lines the same height, side by side */
+  .lite .prompt { flex: 1; width: 100%; }
+  .ways-lite code { font-size: 12.5px; }
+  .first .more a { font-size: 14px; }
   @media (max-width: 640px) { .kinds figure { grid-template-columns: 1fr; gap: 12px; }
                               .flip .rear { padding: 5% 6%; } .rear li { margin-bottom: 3px; font-size: 12px; } }
 </style>
